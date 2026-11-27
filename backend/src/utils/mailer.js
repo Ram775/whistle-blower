@@ -19,10 +19,6 @@ const getLogoAttachments = () => {
   ];
 };
 
-
-
-
-
 const transporter = nodemailer.createTransport({
     host: process.env.EMAIL_HOST || 'smtp.gmail.com',
     port: process.env.EMAIL_PORT || 587,
@@ -39,7 +35,7 @@ const getUploadPath = (folder, filename) => {
     return fs.existsSync(filePath) ? filePath : null;
 };
 
-// Shared premium email layout. Presentation-only helper; mail/business logic is unchanged.
+
 // Shared email layout. Presentation-only helper; mail/business logic is unchanged.
 const wrapEmailTemplate = (content, headerColor = '#17324f', headerTitle = 'Whistle-Blower Portal') => `
     <!DOCTYPE html>
@@ -334,6 +330,7 @@ export const sendLoginAlertEmail = async (to, attemptsLeft, ip) => {
             to,
             subject: '⚠️ Failed Login Attempt Detected',
             html: wrapEmailTemplate(content, '#dc2626', 'Security Alert'),
+            attachments: getLogoAttachments(),
         });
     } catch (error) {
         console.error('Login alert email error:', error);
@@ -366,6 +363,7 @@ export const sendAccountBlockedEmail = async (to, ip) => {
             to,
             subject: '🚨 Your Account Has Been Temporarily Blocked',
             html: wrapEmailTemplate(content, '#dc2626', 'Security Alert'),
+            attachments: getLogoAttachments(),
         });
     } catch (error) {
         console.error('Block alert email error:', error);
@@ -389,6 +387,7 @@ export const sendOtpLimitEmail = async (to) => {
             to,
             subject: '⚠️ OTP Send Limit Reached',
             html: wrapEmailTemplate(content, '#dc2626', 'Security Notice'),
+            attachments: getLogoAttachments(),
         });
     } catch (error) {
         console.error('OTP limit email error:', error);
@@ -421,21 +420,21 @@ export const sendSecurityAlertEmail = async (to, data) => {
             break;
 
         case 'LOGIN_SUCCESS':
-            subject = '✅ New Login to Your Account';
+            subject = ' New Login to Your Account';
             heading = 'New Login Successful';
             color = '#16a34a';
             bodyMessage = `A new login session to your account was successfully authenticated.`;
             break;
 
         case 'PASSWORD_CHANGED':
-            subject = '🔒 Your Password Was Changed';
+            subject = 'Your Password Was Changed';
             heading = 'Password Changed Successfully';
             color = '#2563eb';
             bodyMessage = `Your account password has been updated. If you did not perform this action, please contact support immediately.`;
             break;
 
         case 'PASSWORD_RESET':
-            subject = '🔑 Password Reset Link Generated';
+            subject = 'Password Reset Link Generated';
             heading = 'Password Reset Requested';
             color = '#f59e0b';
             bodyMessage = `A password reset link has been requested for your account.`;
@@ -471,7 +470,8 @@ export const sendSecurityAlertEmail = async (to, data) => {
             from: `"Whistle-Blower Security" <${process.env.EMAIL_USER}>`,
             to,
             subject,
-            html: wrapEmailTemplate(content, color, 'Security Notification')
+            html: wrapEmailTemplate(content, color, 'Security Notification'),
+            attachments: getLogoAttachments(),
         });
         return true;
     } catch (error) {
