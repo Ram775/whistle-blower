@@ -3,13 +3,13 @@ import { User } from '../models/index.js';
 
 export const auth = async (req, res, next) => {
     try {
-        // ✅ Token Header OR URL Query se nikal
+        // Token Header OR URL Query se nikal
         let token = null;
         
         if (req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
             token = req.headers.authorization.split(' ')[1];
         } else if (req.query.token) {
-            token = req.query.token; // PDF ke liye URL se
+            token = req.query.token;
         }
 
         if (!token) {

@@ -15,16 +15,18 @@ import {
   X,
   Send,
   Lock,
+  AlertCircle,
 } from "lucide-react";
 import { masterService } from "../../services/masterService";
 import { complaintService } from "../../services/complaintService";
-import { notify } from "../../utils/notify"; 
+import { notify } from "../../utils/notify";
 
 const Registration = () => {
   const navigate = useNavigate();
   const [step, setStep] = useState(1); // 1=OTP, 2=Contact, 3=Complaint
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
 
   // OTP
   const [email, setEmail] = useState("");
@@ -87,6 +89,107 @@ const Registration = () => {
     fetchDropdowns();
   }, []);
 
+  /* ---------- VALIDATION HELPERS ---------- */
+  const setFieldError = (name, msg) => {
+    setFieldErrors((prev) => ({ ...prev, [name]: msg }));
+  };
+
+  const clearFieldError = (name) => {
+    setFieldErrors((prev) => {
+      const copy = { ...prev };
+      delete copy[name];
+      return copy;
+    });
+  };
+
+  const validateEmail = (val) => {
+    const trimmed = val.trim();
+    if (!trimmed) return "Email Address is required.";
+    const re = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    if (!re.test(trimmed)) return "Please enter a valid email address.";
+    if (trimmed.length > 254) return "Email address is too long.";
+    return "";
+  };
+
+  const validateMobile = (val) => {
+    const trimmed = val.trim();
+    if (!trimmed) return "Mobile Number is required.";
+    if (!/^[6-9]\d{9}$/.test(trimmed))
+      return "Enter a valid 10-digit Indian mobile number.";
+    return "";
+  };
+
+  const validatePincode = (val) => {
+    const trimmed = val.trim();
+    if (!trimmed) return "PIN Code is required.";
+    if (!/^\d{6}$/.test(trimmed)) return "PIN Code must be exactly 6 digits.";
+    return "";
+  };
+
+  const validateLandline = (val) => {
+    const trimmed = val.trim();
+    if (!trimmed) return "";
+    if (!/^[0-9+\-\s]{6,15}$/.test(trimmed))
+      return "Enter a valid landline number.";
+    return "";
+  };
+
+  const validateIdNumber = (type, val) => {
+    const trimmed = val.trim();
+    if (!trimmed) return `${type} is required.`;
+    switch (type) {
+      case "PAN Number":
+        return /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(trimmed.toUpperCase())
+          ? ""
+          : "Invalid PAN. Format: ABCDE1234F";
+      case "Passport Number":
+        return /^[A-Z][0-9]{7}$/.test(trimmed.toUpperCase())
+          ? ""
+          : "Invalid Passport. Format: A1234567";
+      case "VoterID Number":
+        return /^[A-Z]{3}[0-9]{7}$/.test(trimmed.toUpperCase())
+          ? ""
+          : "Invalid Voter ID. Format: ABC1234567";
+      case "Adhar Number":
+        return /^\d{12}$/.test(trimmed.replace(/\s/g, ""))
+          ? ""
+          : "Aadhaar must be exactly 12 digits.";
+      case "Employee ID":
+        return /^[A-Za-z0-9]{4,20}$/.test(trimmed)
+          ? ""
+          : "Employee ID must be 4–20 alphanumeric.";
+      default:
+        return trimmed.length >= 3 ? "" : "ID must be at least 3 characters.";
+    }
+  };
+
+  const validateDOB = (val) => {
+    if (!val) return "Date of Birth is required.";
+    const dob = new Date(val);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (isNaN(dob.getTime())) return "Invalid Date of Birth.";
+    if (dob > today) return "Date of Birth cannot be in the future.";
+    let age = today.getFullYear() - dob.getFullYear();
+    const m = today.getMonth() - dob.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age--;
+    if (age < 18) return "You must be at least 18 years old.";
+    if (age > 120) return "Please enter a valid Date of Birth.";
+    return "";
+  };
+
+  const validateFile = (file, allowedTypes, maxMB, label) => {
+    if (!file) return "";
+    if (file.size > maxMB * 1024 * 1024)
+      return `${label} must be under ${maxMB}MB.`;
+    const typeOk =
+      allowedTypes.some((t) => file.type === t) ||
+      allowedTypes.some((t) => file.name.toLowerCase().endsWith(t));
+    if (!typeOk) return `${label}: unsupported file type.`;
+    return "";
+  };
+
+  /* ---------- HANDLERS ---------- */
   const handleStateChange = async (e) => {
     const stateId = e.target.value;
     setFormData({
@@ -97,6 +200,7 @@ const Registration = () => {
     });
     setDistricts([]);
     setCities([]);
+    clearFieldError("state_id");
     if (stateId) {
       try {
         const response = await masterService.getDistrictsByState(stateId);
@@ -111,6 +215,7 @@ const Registration = () => {
     const districtId = e.target.value;
     setFormData({ ...formData, district_id: districtId, city_id: "" });
     setCities([]);
+    clearFieldError("district_id");
     if (districtId) {
       try {
         const response = await masterService.getCitiesByDistrict(districtId);
@@ -128,14 +233,18 @@ const Registration = () => {
       city_id: value,
       city_name: value === "0" ? formData.city_name : "",
     });
+    clearFieldError("city_id");
   };
 
   const handleSendOtp = async (e) => {
     e.preventDefault();
-    if (!email || !email.includes("@")) {
-      notify.error("Please enter a valid email address.");
+    const emailErr = validateEmail(email);
+    if (emailErr) {
+      setFieldError("email", emailErr);
+      notify.error(emailErr);
       return;
     }
+    clearFieldError("email");
     setLoading(true);
     try {
       const response = await complaintService.sendOtp(email);
@@ -152,10 +261,12 @@ const Registration = () => {
 
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
-    if (!otp || otp.length !== 6) {
+    if (!otp || !/^\d{6}$/.test(otp)) {
+      setFieldError("otp", "Please enter a valid 6-digit OTP.");
       notify.error("Please enter a valid 6-digit OTP.");
       return;
     }
+    clearFieldError("otp");
     setLoading(true);
     try {
       const response = await complaintService.verifyOtp(otp, otpToken);
@@ -166,13 +277,8 @@ const Registration = () => {
       }
     } catch (err) {
       const data = err.response?.data;
-
-      // ✅ Naya Logic: Agar email already registered hai
       if (data?.email_registered) {
-        // Custom icon ki jagah warning use kiya hai
         notify.warning(data.message || "This email is already registered.");
-        
-        // 2. User ko 2 second baad /login pe redirect kar do
         setTimeout(() => {
           navigate("/login");
         }, 2000);
@@ -185,21 +291,65 @@ const Registration = () => {
   };
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
-
-  const handleFileChange = (e, setter) => {
-    if (e.target.files && e.target.files[0]) {
-      setter(e.target.files[0]);
+    const { name, value } = e.target;
+    // digit-only fields
+    let finalValue = value;
+    if (name === "mobile_no" || name === "pincode") {
+      finalValue = value.replace(/\D/g, "");
+      if (name === "mobile_no") finalValue = finalValue.slice(0, 10);
+      if (name === "pincode") finalValue = finalValue.slice(0, 6);
     }
+    if (name === "id_number") {
+      if (["PAN Number", "Passport Number", "VoterID Number"].includes(formData.id_type)) {
+        finalValue = value.toUpperCase();
+      }
+    }
+    setFormData({ ...formData, [name]: finalValue });
+    if (fieldErrors[name]) clearFieldError(name);
   };
 
-  const handleNext = (e) => {
-    e.preventDefault();
-    if (formData.city_id === "0" && !formData.city_name.trim()) {
-      notify.error("Please enter city name for 'Other' option");
+  const handleFileChange = (e, setter, allowedTypes, maxMB, label, errorKey) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const err = validateFile(file, allowedTypes, maxMB, label);
+    if (err) {
+      notify.error(err);
+      setFieldError(errorKey, err);
+      e.target.value = "";
       return;
     }
+    clearFieldError(errorKey);
+    setter(file);
+  };
+
+  /* ---------- STEP 2 VALIDATION + NEXT ---------- */
+  const handleNext = (e) => {
+    e.preventDefault();
+    const errs = {};
+
+    const mobileErr = validateMobile(formData.mobile_no);
+    if (mobileErr) errs.mobile_no = mobileErr;
+
+    const landlineErr = validateLandline(formData.landline_no);
+    if (landlineErr) errs.landline_no = landlineErr;
+
+    const pinErr = validatePincode(formData.pincode);
+    if (pinErr) errs.pincode = pinErr;
+
+    if (!formData.state_id) errs.state_id = "Please select a state.";
+    if (!formData.district_id) errs.district_id = "Please select a district.";
+    if (!formData.city_id) errs.city_id = "Please select a city.";
+
+    if (formData.city_id === "0" && !formData.city_name.trim()) {
+      errs.city_name = "Please enter city name for 'Other' option.";
+    }
+
+    if (Object.keys(errs).length) {
+      setFieldErrors((prev) => ({ ...prev, ...errs }));
+      notify.error("Please fix the highlighted fields.");
+      return;
+    }
+
     setStep(step + 1);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -209,15 +359,42 @@ const Registration = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  /* ---------- STEP 3 FULL SUBMIT ---------- */
   const handleFullSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
+    const errs = {};
+
+    if (!formData.first_name.trim()) errs.first_name = "First name is required.";
+    if (!formData.last_name.trim()) errs.last_name = "Last name is required.";
+
+    const dobErr = validateDOB(formData.dob);
+    if (dobErr) errs.dob = dobErr;
+
+    const idErr = validateIdNumber(formData.id_type, formData.id_number);
+    if (idErr) errs.id_number = idErr;
+
+    if (!formData.sr_number.trim()) errs.sr_number = "SR Number is required.";
+    if (!formData.determinationof_vigilance_angle_id)
+      errs.determinationof_vigilance_angle_id = "Please select a vigilance angle.";
+    if (!formData.disclosure_against)
+      errs.disclosure_against = "Please select disclosure against.";
+    if (!formData.complaint_description.trim())
+      errs.complaint_description = "Complaint description is required.";
+    else if (formData.complaint_description.trim().length < 20)
+      errs.complaint_description = "Description must be at least 20 characters.";
 
     if (!idPhoto) {
-      notify.error("ID Photo is required. Please upload a file.");
-      setLoading(false);
+      errs.id_photo = "ID Photo is required. Please upload a file.";
+    }
+
+    if (Object.keys(errs).length) {
+      setFieldErrors((prev) => ({ ...prev, ...errs }));
+      notify.error("Please fix the highlighted fields.");
+      window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
+
+    setLoading(true);
 
     const submitData = new FormData();
     Object.keys(formData).forEach((key) =>
@@ -257,14 +434,50 @@ const Registration = () => {
   const labelClass =
     "block text-xs font-bold uppercase tracking-wider text-[#1b2a5e] mb-1.5";
 
+  const errClass = (name) =>
+    fieldErrors[name]
+      ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+      : "";
+
+  const FieldError = ({ name }) =>
+    fieldErrors[name] ? (
+      <p className="mt-1.5 text-xs text-red-600 flex items-center gap-1">
+        <AlertCircle className="w-3.5 h-3.5" />
+        {fieldErrors[name]}
+      </p>
+    ) : null;
+
+  const FileChip = ({ file, onRemove, label }) => (
+    <div className="flex items-center justify-between px-4 py-2.5 bg-gradient-to-r from-[#d2dfff]/60 to-[#d2dfff]/30 border border-[#1b2a5e]/20 rounded-lg">
+      <div className="flex items-center gap-2.5 truncate">
+        <div className="w-9 h-9 rounded-lg bg-[#1b2a5e] text-white flex items-center justify-center shrink-0">
+          <FileCheck className="w-4 h-4" />
+        </div>
+        <div className="truncate">
+          <p className="text-xs font-bold text-[#1b2a5e] truncate">{file.name}</p>
+          <p className="text-[11px] text-gray-500">
+            {label} · {(file.size / 1024).toFixed(1)} KB
+          </p>
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={onRemove}
+        className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors cursor-pointer"
+      >
+        <X className="w-4 h-4" />
+      </button>
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-gray-100 py-1 px-4 sm:px-6 flex items-center justify-center">
-      <div className="w-full  bg-white app_card rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/40 to-slate-100 py-6 px-4 sm:px-6 flex items-center justify-center">
+      <div className="w-full max-w-5xl bg-white rounded-2xl border border-gray-200 shadow-xl shadow-slate-200/60 overflow-hidden">
         {/* Top Navy Header Banner */}
         <div className="bg-gradient-to-r from-[#1b2a5e] to-[#2c428c] px-6 sm:px-8 py-6 text-white">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+              <div className="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center shrink-0 ring-1 ring-white/20">
                 <ShieldCheck className="w-7 h-7 text-white" />
               </div>
               <div>
@@ -278,14 +491,14 @@ const Registration = () => {
               </div>
             </div>
 
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider bg-white/10 text-[#d2dfff] px-3.5 py-1.5 rounded-full self-start sm:self-center">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider bg-white/10 text-[#d2dfff] px-3.5 py-1.5 rounded-full self-start sm:self-center ring-1 ring-white/15">
               <Lock className="w-3.5 h-3.5 text-emerald-400" /> Confidential
               Portal
             </span>
           </div>
 
           {/* 3-Step Visual Progress Stepper */}
-          <div className="mt-1 pt-2 border-t border-white/15 grid grid-cols-3 gap-2 sm:gap-4">
+          <div className="mt-4 pt-4 border-t border-white/15 grid grid-cols-3 gap-2 sm:gap-4">
             {steps.map((s) => {
               const isCompleted = step > s.id;
               const isActive = step === s.id;
@@ -339,7 +552,7 @@ const Registration = () => {
           {step === 1 && (
             <div className="max-w-md mx-auto py-4 space-y-5">
               <div className="text-center space-y-1">
-                <div className="w-12 h-12 rounded-xl bg-[#d2dfff]/50 text-[#1b2a5e] flex items-center justify-center mx-auto mb-3">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#d2dfff]/70 to-[#d2dfff]/30 text-[#1b2a5e] flex items-center justify-center mx-auto mb-3 ring-1 ring-[#1b2a5e]/10">
                   <Mail className="w-6 h-6" />
                 </div>
                 <h3 className="text-lg font-bold text-[#1b2a5e]">
@@ -360,13 +573,21 @@ const Registration = () => {
                   <input
                     type="email"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className={`${inputClass} pl-10`}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (fieldErrors.email) clearFieldError("email");
+                    }}
+                    onBlur={(e) => {
+                      const err = validateEmail(e.target.value);
+                      if (err) setFieldError("email", err);
+                    }}
+                    className={`${inputClass} pl-10 ${errClass("email")}`}
                     placeholder="you@example.com"
                     required
                     disabled={loading || !!otpToken}
                   />
                 </div>
+                <FieldError name="email" />
               </div>
 
               {!otpToken ? (
@@ -388,25 +609,33 @@ const Registration = () => {
                   )}
                 </button>
               ) : (
-                <div className="space-y-4 pt-2 border-t border-gray-100">
+                <div className="space-y-4 pt-4 border-t border-gray-100">
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
                       <label className={labelClass}>
-                        Enter 6-Digit OTP{" "}
-                        <span className="text-red-500">*</span>
+                        Enter 6-Digit OTP <span className="text-red-500">*</span>
                       </label>
-                      <span className="text-xs font-semibold text-emerald-600">
+                      <span className="text-xs font-semibold text-emerald-600 inline-flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
                         OTP Sent!
                       </span>
                     </div>
                     <input
                       type="text"
                       value={otp}
-                      onChange={(e) => setOtp(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-lg tracking-[0.5em] text-center text-lg font-bold text-[#1b2a5e] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a5e]/20 focus:border-[#1b2a5e]"
+                      onChange={(e) => {
+                        setOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
+                        if (fieldErrors.otp) clearFieldError("otp");
+                      }}
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      className={`w-full px-3.5 py-2.5 bg-gray-50 border rounded-lg tracking-[0.5em] text-center text-lg font-bold text-[#1b2a5e] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a5e]/20 focus:border-[#1b2a5e] ${
+                        fieldErrors.otp ? "border-red-400" : "border-gray-300"
+                      }`}
                       placeholder="••••••"
                       maxLength={6}
                     />
+                    <FieldError name="otp" />
                   </div>
 
                   <button
@@ -469,9 +698,16 @@ const Registration = () => {
                     value={formData.mobile_no}
                     placeholder="Enter 10-digit mobile"
                     required
-                    className={inputClass}
+                    maxLength={10}
+                    inputMode="numeric"
+                    className={`${inputClass} ${errClass("mobile_no")}`}
                     onChange={handleChange}
+                    onBlur={(e) => {
+                      const err = validateMobile(e.target.value);
+                      if (err) setFieldError("mobile_no", err);
+                    }}
                   />
+                  <FieldError name="mobile_no" />
                 </div>
                 <div>
                   <label className={labelClass}>Landline Number</label>
@@ -480,9 +716,14 @@ const Registration = () => {
                     name="landline_no"
                     value={formData.landline_no}
                     placeholder="Optional"
-                    className={inputClass}
+                    className={`${inputClass} ${errClass("landline_no")}`}
                     onChange={handleChange}
+                    onBlur={(e) => {
+                      const err = validateLandline(e.target.value);
+                      if (err) setFieldError("landline_no", err);
+                    }}
                   />
+                  <FieldError name="landline_no" />
                 </div>
               </div>
 
@@ -531,7 +772,7 @@ const Registration = () => {
                     value={formData.state_id}
                     onChange={handleStateChange}
                     required
-                    className={inputClass}
+                    className={`${inputClass} ${errClass("state_id")}`}
                   >
                     <option value="">Select State</option>
                     {states.map((s) => (
@@ -540,6 +781,7 @@ const Registration = () => {
                       </option>
                     ))}
                   </select>
+                  <FieldError name="state_id" />
                 </div>
                 <div>
                   <label className={labelClass}>
@@ -550,7 +792,7 @@ const Registration = () => {
                     onChange={handleDistrictChange}
                     required
                     disabled={!formData.state_id}
-                    className={inputClass}
+                    className={`${inputClass} ${errClass("district_id")}`}
                   >
                     <option value="">Select District</option>
                     {districts.map((d) => (
@@ -559,6 +801,7 @@ const Registration = () => {
                       </option>
                     ))}
                   </select>
+                  <FieldError name="district_id" />
                 </div>
                 <div>
                   <label className={labelClass}>
@@ -570,9 +813,16 @@ const Registration = () => {
                     value={formData.pincode}
                     placeholder="6-digit PIN"
                     required
-                    className={inputClass}
+                    maxLength={6}
+                    inputMode="numeric"
+                    className={`${inputClass} ${errClass("pincode")}`}
                     onChange={handleChange}
+                    onBlur={(e) => {
+                      const err = validatePincode(e.target.value);
+                      if (err) setFieldError("pincode", err);
+                    }}
                   />
+                  <FieldError name="pincode" />
                 </div>
               </div>
 
@@ -586,7 +836,7 @@ const Registration = () => {
                     onChange={handleCityChange}
                     required
                     disabled={!formData.district_id}
-                    className={inputClass}
+                    className={`${inputClass} ${errClass("city_id")}`}
                   >
                     <option value="">Select City</option>
                     {cities.map((c) => (
@@ -596,6 +846,7 @@ const Registration = () => {
                     ))}
                     <option value="0">Other</option>
                   </select>
+                  <FieldError name="city_id" />
                 </div>
 
                 {formData.city_id === "0" && (
@@ -609,9 +860,10 @@ const Registration = () => {
                       value={formData.city_name}
                       onChange={handleChange}
                       required
-                      className={inputClass}
+                      className={`${inputClass} ${errClass("city_name")}`}
                       placeholder="Enter your city or town name"
                     />
+                    <FieldError name="city_name" />
                   </div>
                 )}
               </div>
@@ -657,9 +909,10 @@ const Registration = () => {
                       value={formData.first_name}
                       placeholder="First Name"
                       required
-                      className={inputClass}
+                      className={`${inputClass} ${errClass("first_name")}`}
                       onChange={handleChange}
                     />
+                    <FieldError name="first_name" />
                   </div>
                   <div>
                     <label className={labelClass}>Middle Name</label>
@@ -682,9 +935,10 @@ const Registration = () => {
                       value={formData.last_name}
                       placeholder="Last Name"
                       required
-                      className={inputClass}
+                      className={`${inputClass} ${errClass("last_name")}`}
                       onChange={handleChange}
                     />
+                    <FieldError name="last_name" />
                   </div>
 
                   <div>
@@ -716,9 +970,15 @@ const Registration = () => {
                       name="dob"
                       value={formData.dob}
                       required
-                      className={inputClass}
+                      max={new Date().toISOString().split("T")[0]}
+                      className={`${inputClass} ${errClass("dob")}`}
                       onChange={handleChange}
+                      onBlur={(e) => {
+                        const err = validateDOB(e.target.value);
+                        if (err) setFieldError("dob", err);
+                      }}
                     />
+                    <FieldError name="dob" />
                   </div>
 
                   <div>
@@ -730,7 +990,10 @@ const Registration = () => {
                       value={formData.id_type}
                       required
                       className={inputClass}
-                      onChange={handleChange}
+                      onChange={(e) => {
+                        setFormData({ ...formData, id_type: e.target.value, id_number: "" });
+                        clearFieldError("id_number");
+                      }}
                     >
                       <option value="Adhar Number">Aadhaar Number</option>
                       <option value="PAN Number">PAN Number</option>
@@ -750,9 +1013,14 @@ const Registration = () => {
                       value={formData.id_number}
                       placeholder={`Enter your ${formData.id_type}`}
                       required
-                      className={inputClass}
+                      className={`${inputClass} ${errClass("id_number")}`}
                       onChange={handleChange}
+                      onBlur={(e) => {
+                        const err = validateIdNumber(formData.id_type, e.target.value);
+                        if (err) setFieldError("id_number", err);
+                      }}
                     />
+                    <FieldError name="id_number" />
                   </div>
 
                   {/* ID Photo Upload */}
@@ -762,7 +1030,13 @@ const Registration = () => {
                       <span className="text-red-500">*</span>
                     </label>
                     {!idPhoto ? (
-                      <label className="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 hover:border-[#1b2a5e] rounded-lg p-4 bg-gray-50 hover:bg-[#d2dfff]/20 transition-all cursor-pointer">
+                      <label
+                        className={`flex flex-col items-center justify-center border-2 border-dashed rounded-lg p-4 transition-all cursor-pointer ${
+                          fieldErrors.id_photo
+                            ? "border-red-400 bg-red-50/40"
+                            : "border-gray-300 hover:border-[#1b2a5e] bg-gray-50 hover:bg-[#d2dfff]/20"
+                        }`}
+                      >
                         <Upload className="w-5 h-5 text-[#1b2a5e] mb-1" />
                         <span className="text-xs font-bold text-[#1b2a5e]">
                           Click to upload ID document
@@ -773,32 +1047,27 @@ const Registration = () => {
                         <input
                           type="file"
                           accept="image/*,.pdf"
-                          onChange={(e) => handleFileChange(e, setIdPhoto)}
+                          onChange={(e) =>
+                            handleFileChange(
+                              e,
+                              setIdPhoto,
+                              ["image/jpeg", "image/png", "application/pdf", ".jpg", ".png", ".pdf"],
+                              1,
+                              "ID Proof",
+                              "id_photo",
+                            )
+                          }
                           className="hidden"
                         />
                       </label>
                     ) : (
-                      <div className="flex items-center justify-between px-4 py-2.5 bg-[#d2dfff]/40 border border-[#1b2a5e]/20 rounded-lg">
-                        <div className="flex items-center gap-2.5 truncate">
-                          <FileCheck className="w-5 h-5 text-[#1b2a5e] shrink-0" />
-                          <div className="truncate">
-                            <p className="text-xs font-bold text-[#1b2a5e] truncate">
-                              {idPhoto.name}
-                            </p>
-                            <p className="text-[11px] text-gray-500">
-                              {(idPhoto.size / 1024).toFixed(1)} KB
-                            </p>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setIdPhoto(null)}
-                          className="p-1 text-gray-500 hover:text-red-600 rounded cursor-pointer"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      </div>
+                      <FileChip
+                        file={idPhoto}
+                        label="ID Proof"
+                        onRemove={() => setIdPhoto(null)}
+                      />
                     )}
+                    <FieldError name="id_photo" />
                   </div>
                 </div>
               </div>
@@ -843,9 +1112,10 @@ const Registration = () => {
                       value={formData.sr_number}
                       placeholder="Enter SR Number"
                       required
-                      className={inputClass}
+                      className={`${inputClass} ${errClass("sr_number")}`}
                       onChange={handleChange}
                     />
+                    <FieldError name="sr_number" />
                   </div>
 
                   <div>
@@ -856,7 +1126,7 @@ const Registration = () => {
                       name="determinationof_vigilance_angle_id"
                       value={formData.determinationof_vigilance_angle_id}
                       required
-                      className={inputClass}
+                      className={`${inputClass} ${errClass("determinationof_vigilance_angle_id")}`}
                       onChange={handleChange}
                     >
                       <option value="">Select Vigilance Angle</option>
@@ -866,6 +1136,7 @@ const Registration = () => {
                         </option>
                       ))}
                     </select>
+                    <FieldError name="determinationof_vigilance_angle_id" />
                   </div>
 
                   <div>
@@ -876,7 +1147,7 @@ const Registration = () => {
                       name="disclosure_against"
                       value={formData.disclosure_against}
                       required
-                      className={inputClass}
+                      className={`${inputClass} ${errClass("disclosure_against")}`}
                       onChange={handleChange}
                     >
                       <option value="">Select Disclosure Against</option>
@@ -886,6 +1157,7 @@ const Registration = () => {
                         </option>
                       ))}
                     </select>
+                    <FieldError name="disclosure_against" />
                   </div>
 
                   <div className="md:col-span-2">
@@ -899,9 +1171,15 @@ const Registration = () => {
                       placeholder="Describe the incident, dates, and relevant facts in detail..."
                       required
                       rows="3"
-                      className={inputClass}
+                      className={`${inputClass} ${errClass("complaint_description")}`}
                       onChange={handleChange}
                     />
+                    <div className="flex items-center justify-between mt-1">
+                      <FieldError name="complaint_description" />
+                      <span className="text-[11px] text-gray-400 ml-auto">
+                        {formData.complaint_description.length} chars
+                      </span>
+                    </div>
                   </div>
 
                   <div className="md:col-span-2">
@@ -941,32 +1219,27 @@ const Registration = () => {
                         <input
                           type="file"
                           accept=".pdf"
-                          onChange={(e) => handleFileChange(e, setComplaintDoc)}
+                          onChange={(e) =>
+                            handleFileChange(
+                              e,
+                              setComplaintDoc,
+                              ["application/pdf", ".pdf"],
+                              1,
+                              "Complaint Document",
+                              "complaint_document",
+                            )
+                          }
                           className="hidden"
                         />
                       </label>
                     ) : (
-                      <div className="flex items-center justify-between px-4 py-2.5 bg-[#d2dfff]/40 border border-[#1b2a5e]/20 rounded-lg">
-                        <div className="flex items-center gap-2.5 truncate">
-                          <FileCheck className="w-5 h-5 text-[#1b2a5e] shrink-0" />
-                          <div className="truncate">
-                            <p className="text-xs font-bold text-[#1b2a5e] truncate">
-                              {complaintDoc.name}
-                            </p>
-                            <p className="text-[11px] text-gray-500">
-                              {(complaintDoc.size / 1024).toFixed(1)} KB
-                            </p>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setComplaintDoc(null)}
-                          className="p-1 text-gray-500 hover:text-red-600 rounded cursor-pointer"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      </div>
+                      <FileChip
+                        file={complaintDoc}
+                        label="Complaint Document"
+                        onRemove={() => setComplaintDoc(null)}
+                      />
                     )}
+                    <FieldError name="complaint_document" />
                   </div>
                 </div>
               </div>
