@@ -114,7 +114,7 @@ const Login = () => {
         setIsBlocked(true);
         notify.error(
           data.message ||
-            "Your IP has been blocked. Try again after 15 minutes."
+            "Your IP has been blocked. Try again after 15 minutes.",
         );
       }
       // Attempts Remaining
@@ -139,7 +139,7 @@ const Login = () => {
     <div className="min-h-screen flex items-center justify-center bg-[#f4f6f9] p-3 sm:p-4 md:p-6 lg:p-8">
       <div className="w-full max-w-6xl bg-white rounded-2xl shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-2 min-h-[auto] lg:min-h-[600px]">
         {/* LEFT PANEL */}
-        <div className="hidden sm:flex bg-[#EEEEEE] flex-col items-center justify-between px-6 sm:px-8 md:px-10 lg:px-8 xl:px-12 py-8 sm:py-10 md:py-12 text-center border-b lg:border-b-0 lg:border-r border-gray-200">
+        <div className="hidden sm:flex bg-[#ffff] flex-col items-center justify-between px-6 sm:px-8 md:px-10 lg:px-8 xl:px-12 py-8 sm:py-10 md:py-12 text-center border-b lg:border-b-0 lg:border-r border-gray-200">
           <div className="flex flex-col items-center justify-center w-full flex-1">
             <img
               src="/images/logo.png"
@@ -179,15 +179,15 @@ const Login = () => {
         </div>
 
         {/* RIGHT PANEL */}
-        <div className="flex items-center justify-center px-4 sm:px-6 md:px-10 lg:px-12 xl:px-16 py-8 sm:py-10 md:py-12 bg-white">
+        <div className="flex items-center justify-center px-4 sm:px-6 md:px-10 lg:px-12 xl:px-16 py-8 sm:py-10 md:py-12  bg-gradient-to-br from-[#003366] to-[#0052a3]">
           <div className="w-full max-w-md">
             {/* HEADER */}
             <div className="mb-6 sm:mb-8 md:mb-9">
-              <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900">
+              <h2 className="text-2xl sm:text-3xl font-semibold text-white">
                 Admin Sign In
               </h2>
 
-              <p className="text-xs sm:text-sm text-gray-500 mt-1.5 sm:mt-2">
+              <p className="text-xs sm:text-sm text-gray-500 text-white mt-1.5 sm:mt-2">
                 Sign in with your administrative credentials
               </p>
             </div>
@@ -222,7 +222,7 @@ const Login = () => {
             <form onSubmit={handleSubmit}>
               {/* EMAIL */}
               <div className="mb-4 sm:mb-5">
-                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                <label className="block text-xs sm:text-sm text-white font-medium text-gray-700 mb-1.5 sm:mb-2">
                   Email Address <span className="text-red-500">*</span>
                 </label>
 
@@ -235,8 +235,7 @@ const Login = () => {
                     onChange={handleChange}
                     onBlur={(e) => {
                       const err = validateField("email", e.target.value);
-                      if (err)
-                        setErrors((prev) => ({ ...prev, email: err }));
+                      if (err) setErrors((prev) => ({ ...prev, email: err }));
                     }}
                     placeholder="admin@gicre.in"
                     disabled={isBlocked}
@@ -257,12 +256,12 @@ const Login = () => {
               {/* PASSWORD */}
               <div className="mb-4 sm:mb-5">
                 <div className="flex items-center justify-between mb-1.5 sm:mb-2">
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700">
+                  <label className="block text-xs sm:text-sm font-medium text-white">
                     Password <span className="text-red-500">*</span>
                   </label>
                   <Link
                     to="/admin/forgot-password"
-                    className="text-xs font-medium text-blue-700 hover:text-blue-900 hover:underline transition-colors"
+                    className="text-xs font-medium text-white hover:text-blue-900 hover:underline transition-colors"
                   >
                     Forgot password?
                   </Link>
@@ -295,7 +294,9 @@ const Login = () => {
                     disabled={isBlocked}
                     tabIndex={-1}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none disabled:opacity-50"
-                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
                   >
                     {showPassword ? (
                       <EyeOff className="w-4 h-4" />
@@ -336,17 +337,6 @@ const Login = () => {
                 )}
               </button>
             </form>
-
-            {/* FOOTER LINK */}
-            <div className="text-center mt-6 sm:mt-7 text-xs sm:text-sm text-gray-600">
-              Not an administrator?
-              <Link
-                to="/login"
-                className="ml-1 text-blue-700 font-semibold hover:text-blue-900 hover:underline"
-              >
-                Whistleblower Login
-              </Link>
-            </div>
           </div>
         </div>
       </div>

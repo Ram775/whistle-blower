@@ -201,7 +201,7 @@ const UserLogin = () => {
     <div className="min-h-screen flex items-center justify-center bg-[#f4f6f9] p-3 sm:p-4 md:p-6 lg:p-8">
       <div className="w-full max-w-6xl bg-white rounded-2xl shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-2 min-h-[auto] lg:min-h-[600px]">
         {/* LEFT PANEL */}
-        <div className="hidden sm:flex bg-[#EEEEEE] flex-col items-center justify-between px-6 sm:px-8 md:px-10 lg:px-8 xl:px-12 py-8 sm:py-10 md:py-12 text-center border-b lg:border-b-0 lg:border-r border-gray-200">
+        <div className="hidden sm:flex bg-[#fff] flex-col items-center justify-between px-6 sm:px-8 md:px-10 lg:px-8 xl:px-12 py-8 sm:py-10 md:py-12 text-center border-b lg:border-b-0 lg:border-r border-gray-200">
           <div className="flex flex-col items-center justify-center w-full flex-1">
             <img
               src="/images/logo.png"
@@ -241,15 +241,15 @@ const UserLogin = () => {
         </div>
 
         {/* RIGHT PANEL */}
-        <div className="flex items-center justify-center px-4 sm:px-6 md:px-10 lg:px-12 xl:px-16 py-8 sm:py-10 md:py-12 bg-white">
+        <div className="flex items-center justify-center bg-gradient-to-br from-[#003366] to-[#0052a3] px-4 sm:px-6 md:px-10 lg:px-12 xl:px-16 py-8 sm:py-10 md:py-12 bg-white">
           <div className="w-full max-w-md">
             {/* HEADER */}
             <div className="mb-6 sm:mb-8 md:mb-9">
-              <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900">
+              <h2 className="text-2xl sm:text-3xl  font-semibold text-white">
                 Sign In
               </h2>
 
-              <p className="text-xs sm:text-sm text-gray-500 mt-1.5 sm:mt-2">
+              <p className="text-xs sm:text-sm text-white mt-1.5 sm:mt-2">
                 Please enter your credentials
               </p>
             </div>
@@ -284,7 +284,7 @@ const UserLogin = () => {
             <form onSubmit={handleSubmit}>
               {/* ID TYPE */}
               <div className="mb-4 sm:mb-5">
-                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                <label className="block text-xs sm:text-sm font-medium text-white mb-1.5 sm:mb-2">
                   Identity Type <span className="text-red-500">*</span>
                 </label>
 
@@ -306,7 +306,7 @@ const UserLogin = () => {
 
               {/* ID NUMBER */}
               <div className="mb-4 sm:mb-5">
-                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                <label className="block text-xs sm:text-sm font-medium text-white mb-1.5 sm:mb-2">
                   Identity Number <span className="text-red-500">*</span>
                 </label>
 
@@ -338,7 +338,7 @@ const UserLogin = () => {
 
               {/* DATE OF BIRTH */}
               <div className="mb-4 sm:mb-5">
-                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                <label className="block text-xs sm:text-sm font-medium text-white mb-1.5 sm:mb-2">
                   Date of Birth <span className="text-red-500">*</span>
                 </label>
 
@@ -389,11 +389,11 @@ const UserLogin = () => {
             </form>
 
             {/* REGISTER LINK */}
-            <div className="text-center mt-6 sm:mt-7 text-xs sm:text-sm text-gray-600">
+            <div className="text-center mt-6 sm:mt-7 text-xs sm:text-sm text-white">
               Don't have an account?
               <Link
                 to="/register"
-                className="ml-1 text-blue-700 font-semibold hover:text-blue-900 hover:underline"
+                className="ml-1 text-white font-semibold hover:text-blue-900 hover:underline"
               >
                 Register Here
               </Link>
