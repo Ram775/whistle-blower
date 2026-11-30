@@ -22,7 +22,7 @@ const getUserFromToken = (token) => {
     }
 };
 
-// ✅ Helper: Token expiry check
+//  Helper: Token expiry check
 const isTokenExpired = (token) => {
     if (!token) return true;
     try {
@@ -45,10 +45,10 @@ export const AuthProvider = ({ children }) => {
         return savedToken;
     });
 
-    // ✅ User state token se derive hota hai (localStorage me save nahi)
+    //  User state token se derive hota hai (localStorage me save nahi)
     const [user, setUser] = useState(() => getUserFromToken(token));
 
-    // ✅ Token change hone pe user update karo
+    //  Token change hone pe user update karo
     useEffect(() => {
         if (token) {
             const decodedUser = getUserFromToken(token);
@@ -59,7 +59,7 @@ export const AuthProvider = ({ children }) => {
     }, [token]);
 
     const login = (userData, userToken) => {
-        // ✅ Sirf token save karo, user object nahi
+        //  Sirf token save karo, user object nahi
         localStorage.setItem('token', userToken);
         setToken(userToken);
         // User state effect se auto-update hoga
