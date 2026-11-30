@@ -152,7 +152,7 @@ const Login = () => {
             </h1>
 
             <h2 className="text-2xl sm:text-3xl md:text-[38px] font-bold leading-tight tracking-wide text-gray-800 mt-2">
-              Vigilance Portal
+              Whistle-Blower Portal
             </h2>
 
             <div className="flex items-center gap-2 mt-5 sm:mt-6 mb-5">
@@ -161,7 +161,7 @@ const Login = () => {
             </div>
 
             <p className="text-sm sm:text-base md:text-lg leading-7 sm:leading-8 max-w-xs sm:max-w-sm text-gray-600 px-2">
-              Secure Digital Access to the GIC Re Vigilance Portal. Your
+              Secure Digital Access to the GIC Re Whistle-Blower Portal. Your
               information is protected with secure authentication and a reliable
               digital access system.
             </p>
@@ -169,7 +169,7 @@ const Login = () => {
 
           <div className="text-center mt-8 sm:mt-10 md:mt-12">
             <p className="text-sm sm:text-base font-semibold text-gray-700">
-              GIC Re - Vigilance Portal
+              GIC Re - Whistle-Blower Portal
             </p>
 
             <p className="text-xs sm:text-sm text-gray-500 mt-2">
