@@ -6,11 +6,6 @@
     "auditLog": "C:\\Users\\shree\\Desktop\\whistle-blower\\backend\\logs\\.fefb76f517a699ded73aea260f64cf5fcf91dda4-audit.json",
     "files": [
         {
-            "date": 1794660738519,
-            "name": "C:\\Users\\shree\\Desktop\\whistle-blower\\backend\\logs\\application-2026-11-14.log",
-            "hash": "676fc872b1f25c5b0b14254b910e3cd748bc70b19cf4f92b43eab7545e5ca43a"
-        },
-        {
             "date": 1794891375599,
             "name": "C:\\Users\\shree\\Desktop\\whistle-blower\\backend\\logs\\application-2026-11-17.log",
             "hash": "6e5c71239e9a33a426ad73f8d07b571ff39cafb8cdb46b53b6b6f193a9511195"
@@ -49,6 +44,11 @@
             "date": 1795858313118,
             "name": "C:\\Users\\shree\\Desktop\\whistle-blower\\backend\\logs\\application-2026-11-28.log",
             "hash": "38b6e7a1fd3cd0ea59226764f3906e472ff1888f2961d1dae2f354b1dc48c515"
+        },
+        {
+            "date": 1796014883951,
+            "name": "C:\\Users\\shree\\Desktop\\whistle-blower\\backend\\logs\\application-2026-11-30.log",
+            "hash": "c0d7de4a7ab279b480b6078d2f70a92bdb09dc2bd4a80c48d1ce795daf0290a6"
         }
     ],
     "hashType": "sha256"
