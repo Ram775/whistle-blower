@@ -1,14 +1,15 @@
+
 import { useState, useEffect } from "react";
-import { User, Save, Loader2 } from "lucide-react";
+import { User, Save } from "lucide-react";
 import { authService } from "../../services/authService";
 import { useAuth } from "../../context/AuthContext";
 import { notify } from "../../utils/notify";
 
 const Profile = () => {
   const { user } = useAuth();
+
   const [loading, setLoading] = useState(false);
 
-  // Profile Form State
   const [profileData, setProfileData] = useState({
     first_Name: "",
     last_Name: "",
@@ -27,125 +28,164 @@ const Profile = () => {
     }
   }, [user]);
 
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+
+    setProfileData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
   const handleProfileUpdate = async (e) => {
     e.preventDefault();
     setLoading(true);
+
     try {
       const response = await authService.updateProfile(profileData);
+
       if (response.status) {
         notify.success("Profile updated successfully!");
       }
     } catch (error) {
-      notify.error(error.response?.data?.message || "Failed to update profile");
+      notify.error(
+        error.response?.data?.message || "Failed to update profile"
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  // Common Input Class for consistency
   const inputClass =
-    "w-full border border-gray-300 rounded p-2 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all";
+    "w-full border border-gray-300 px-3 py-2.5 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400 transition";
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
-      {/* Full Width Card (No grid now, since only 1 card is left) */}
-      <div className="bg-white p-6 md:p-8 rounded-lg shadow-sm border border-gray-200">
-        {/* Header */}
-        <div className="flex items-center gap-3 mb-6 pb-4 border-b border-gray-100">
-          <div className="w-12 h-12 rounded-full bg-blue-50 text-[#1b2a5e] flex items-center justify-center">
-            <User size={24} />
-          </div>
-          <div>
-            <h2 className="text-base font-bold text-[#1b2a5e]">
-              Update Profile
-            </h2>
-            <p className="text-sm text-gray-500">
-              Update your personal information here.
-            </p>
-          </div>
-        </div>
+    <div className="min-h-screen bg-gray-50 py-8 px-4">
+      <div className="max-w-4xl mx-auto">
 
-        {/* Form */}
-        <form onSubmit={handleProfileUpdate} className="space-y-5">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">
-                First Name <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                value={profileData.first_Name}
-                onChange={(e) =>
-                  setProfileData({ ...profileData, first_Name: e.target.value })
-                }
-                className={inputClass}
-                required
-              />
+        {/* Card */}
+        <div className="bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden">
+
+          {/* Header */}
+          <div className="px-6 py-5 border-b border-gray-200 flex items-center gap-3">
+            <div className="w-11 h-11 rounded-full bg-orange-50 text-orange-600 flex items-center justify-center">
+              <User size={22} />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">
-                Last Name
-              </label>
-              <input
-                type="text"
-                value={profileData.last_Name}
-                onChange={(e) =>
-                  setProfileData({ ...profileData, last_Name: e.target.value })
-                }
-                className={inputClass}
-              />
+              <h2 className="text-lg font-bold text-gray-800">
+                Update Profile
+              </h2>
+              <p className="text-sm text-gray-500 mt-0.5">
+                Update your personal information.
+              </p>
+            </div>
+          </div>
+
+          {/* Form */}
+          <form onSubmit={handleProfileUpdate} className="p-6 space-y-5">
+
+            {/* First Name & Last Name */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                  First Name <span className="text-red-600">*</span>
+                </label>
+
+                <input
+                  type="text"
+                  name="first_Name"
+                  value={profileData.first_Name}
+                  onChange={handleChange}
+                  placeholder="Enter first name"
+                  className={inputClass}
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                  Last Name
+                </label>
+
+                <input
+                  type="text"
+                  name="last_Name"
+                  value={profileData.last_Name}
+                  onChange={handleChange}
+                  placeholder="Enter last name"
+                  className={inputClass}
+                />
+              </div>
             </div>
 
+            {/* Email */}
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">
-                Email Address <span className="text-red-500">*</span>
+              <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                Email Address <span className="text-red-600">*</span>
               </label>
+
               <input
                 type="email"
+                name="email_id"
                 value={profileData.email_id}
-                onChange={(e) =>
-                  setProfileData({ ...profileData, email_id: e.target.value })
-                }
+                onChange={handleChange}
+                placeholder="Enter email address"
                 className={inputClass}
                 required
               />
             </div>
 
+            {/* Mobile */}
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">
+              <label className="block text-sm font-semibold text-gray-700 mb-1.5">
                 Mobile Number
               </label>
-              <input
-                type="text"
-                value={profileData.mobile_no}
-                onChange={(e) =>
-                  setProfileData({ ...profileData, mobile_no: e.target.value })
-                }
-                className={inputClass}
-              />
-            </div>
-          </div>
 
-          {/* Submit Button */}
-          <div className="flex justify-end pt-4 mt-2 border-t border-gray-100">
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex items-center gap-2 bg-[#1b2a5e] text-white px-6 py-2 rounded hover:bg-blue-800 text-sm font-semibold shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {loading ? (
-                <>
-                  <Loader2 size={16} className="animate-spin" /> Saving...
-                </>
-              ) : (
-                <>
-                  <Save size={16} /> Update Profile
-                </>
-              )}
-            </button>
-          </div>
-        </form>
+              <div className="flex">
+                <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-600 text-sm">
+                  +91
+                </span>
+
+                <input
+                  type="tel"
+                  name="mobile_no"
+                  value={profileData.mobile_no}
+                  onChange={handleChange}
+                  maxLength={10}
+                  placeholder="Enter 10-digit mobile number"
+                  className="flex-1 min-w-0 border border-gray-300 px-3 py-2.5 rounded-r-md text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400 transition"
+                />
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="border-t border-gray-200 pt-5 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <p className="text-xs text-gray-500">
+                <span className="text-red-600">*</span> Mandatory fields
+              </p>
+
+              <button
+                type="submit"
+                disabled={loading || !user}
+                className="w-full sm:w-auto btn_base btn_primary px-6 py-2.5 text-sm font-semibold text-white bg-slate-800 rounded-md hover:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-700 disabled:opacity-60 disabled:cursor-not-allowed transition flex items-center justify-center gap-2"
+              >
+                {loading ? (
+                  <>
+                    <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    Updating...
+                  </>
+                ) : (
+                  <>
+                    <Save size={16} />
+                    Update Profile
+                  </>
+                )}
+              </button>
+            </div>
+
+          </form>
+        </div>
       </div>
     </div>
   );

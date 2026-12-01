@@ -71,22 +71,29 @@ const StatePage = () => {
       setEditId(row.id);
 
       const matchedCountry = countries.find(
-        (c) => String(c.id) === String(row.country_id) || c.name === row.country_name
+        (c) =>
+          String(c.id) === String(row.country_id) ||
+          c.name === row.country_name,
       );
 
       setFormData({
         country_id: row.country_id
           ? String(row.country_id)
           : matchedCountry
-          ? String(matchedCountry.id)
-          : "",
+            ? String(matchedCountry.id)
+            : "",
         state_name: row.state_name || row.name || "",
         sort_order: row.sort_order ?? 0,
         status: String(row.status ?? "1"),
       });
     } else {
       setEditId(null);
-      setFormData({ country_id: "", state_name: "", sort_order: 0, status: "1" });
+      setFormData({
+        country_id: "",
+        state_name: "",
+        sort_order: 0,
+        status: "1",
+      });
     }
     setShowModal(true);
   };
@@ -130,7 +137,8 @@ const StatePage = () => {
   };
 
   const handleBulkDelete = () => {
-    if (selectedIds.length === 0) return notify.warning("Please select at least one record.");
+    if (selectedIds.length === 0)
+      return notify.warning("Please select at least one record.");
     confirm({
       title: "Delete Confirmation",
       icon: <ExclamationCircleOutlined />,
@@ -170,12 +178,13 @@ const StatePage = () => {
       result = result.filter((item) =>
         `${item.state_name || item.name || ""} ${item.country_name || ""}`
           .toLowerCase()
-          .includes(term)
+          .includes(term),
       );
     }
     if (selectedFilter) {
       result = result.filter(
-        (item) => String(item.status) === (selectedFilter === "Active" ? "1" : "0")
+        (item) =>
+          String(item.status) === (selectedFilter === "Active" ? "1" : "0"),
       );
     }
     return result.map((item, index) => ({ ...item, sr: index + 1 }));
@@ -189,7 +198,7 @@ const StatePage = () => {
   const startIndex = (currentPage - 1) * perPage;
   const paginatedData = useMemo(
     () => filteredData.slice(startIndex, startIndex + perPage),
-    [filteredData, startIndex, perPage]
+    [filteredData, startIndex, perPage],
   );
 
   const visiblePages = useMemo(() => {
@@ -209,13 +218,6 @@ const StatePage = () => {
       <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
         <div>
           <h2 className="text-lg font-bold text-[#1b2a5e]">State Management</h2>
-          <div className="flex items-center text-xs text-gray-500 mt-1">
-            <a href="/admin/dashboard" className="text-[#1b2a5e] hover:underline font-medium">
-              Home
-            </a>
-            <span className="mx-1.5">›</span>
-            <span className="font-medium">State</span>
-          </div>
         </div>
       </div>
 
@@ -282,7 +284,7 @@ const StatePage = () => {
                       setSelectedIds((prev) =>
                         prev.includes(item.id)
                           ? prev.filter((id) => id !== item.id)
-                          : [...prev, item.id]
+                          : [...prev, item.id],
                       )
                     }
                   />
@@ -292,11 +294,15 @@ const StatePage = () => {
                 </div>
                 <div className="flex justify-between text-xs">
                   <span className="text-gray-500 font-medium">Country:</span>
-                  <span className="text-gray-800 font-semibold">{item.country_name}</span>
+                  <span className="text-gray-800 font-semibold">
+                    {item.country_name}
+                  </span>
                 </div>
                 <div className="flex justify-between text-xs">
                   <span className="text-gray-500 font-medium">Sort Order:</span>
-                  <span className="text-gray-800 font-semibold">{item.sort_order}</span>
+                  <span className="text-gray-800 font-semibold">
+                    {item.sort_order}
+                  </span>
                 </div>
                 <div className="flex justify-between items-center pt-2 border-t">
                   <button
@@ -339,7 +345,9 @@ const StatePage = () => {
                         className="h-4 w-4 rounded accent-blue-900"
                         onChange={(e) =>
                           setSelectedIds(
-                            e.target.checked ? paginatedData.map((i) => i.id) : []
+                            e.target.checked
+                              ? paginatedData.map((i) => i.id)
+                              : [],
                           )
                         }
                         checked={
@@ -357,84 +365,86 @@ const StatePage = () => {
                   </ListHeader>
                 ),
                 rows:
-                  paginatedData.length > 0 ? (
-                    paginatedData.map((item) => (
-                      <ListRow
-                        key={item.id}
-                        columns={gridTemplate}
-                        className={`bg-white hover:bg-gray-50 transition-colors border-b border-gray-100 last:border-none py-2 items-center ${
-                          selectedIds.includes(item.id) ? "bg-blue-50/50" : ""
-                        }`}
-                      >
-                        <span className="flex justify-center">
-                          <input
-                            type="checkbox"
-                            className="h-4 w-4 rounded accent-blue-900"
-                            checked={selectedIds.includes(item.id)}
-                            onChange={() =>
-                              setSelectedIds((prev) =>
-                                prev.includes(item.id)
-                                  ? prev.filter((id) => id !== item.id)
-                                  : [...prev, item.id]
-                              )
-                            }
-                          />
-                        </span>
-                        <span className="text-left font-medium text-gray-700 text-[13px]">
-                          {item.sr}
-                        </span>
-                        <span className="text-left pl-2 truncate text-gray-700 text-[13px]">
-                          <TextHighlighter
-                            text={item.country_name || "N/A"}
-                            search={debouncedSearch}
-                          />
-                        </span>
-                        <span className="text-left pl-2 truncate text-gray-700 text-[13px]">
-                          <TextHighlighter
-                            text={item.state_name || item.name || ""}
-                            search={debouncedSearch}
-                          />
-                        </span>
-                        <span className="text-left pl-2 text-gray-700 text-[13px]">
-                          {item.sort_order}
-                        </span>
-                        <span className="flex justify-center">
-                          <button
-                            onClick={() => handleStatusToggle(item.id, item.status)}
-                            className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
-                              String(item.status) === "1"
-                                ? "bg-green-100 text-green-800"
-                                : "bg-red-100 text-red-800"
-                            }`}
-                          >
-                            {String(item.status) === "1" ? "Active" : "Inactive"}
-                          </button>
-                        </span>
-                        <span className="flex justify-center gap-3">
-                          <Tooltip title="Edit">
-                            <Edit
-                              size={16}
-                              className="text-blue-600 hover:text-blue-800 cursor-pointer"
-                              onClick={() => handleOpenModal(item)}
+                  paginatedData.length > 0
+                    ? paginatedData.map((item) => (
+                        <ListRow
+                          key={item.id}
+                          columns={gridTemplate}
+                          className={`bg-white hover:bg-gray-50 transition-colors border-b border-gray-100 last:border-none py-2 items-center ${
+                            selectedIds.includes(item.id) ? "bg-blue-50/50" : ""
+                          }`}
+                        >
+                          <span className="flex justify-center">
+                            <input
+                              type="checkbox"
+                              className="h-4 w-4 rounded accent-blue-900"
+                              checked={selectedIds.includes(item.id)}
+                              onChange={() =>
+                                setSelectedIds((prev) =>
+                                  prev.includes(item.id)
+                                    ? prev.filter((id) => id !== item.id)
+                                    : [...prev, item.id],
+                                )
+                              }
                             />
-                          </Tooltip>
-                          <Tooltip title="Delete">
-                            <Trash2
-                              size={16}
-                              className="text-red-600 hover:text-red-800 cursor-pointer"
-                              onClick={() => handleDeleteClick(item.id)}
+                          </span>
+                          <span className="text-left font-medium text-gray-700 text-[13px]">
+                            {item.sr}
+                          </span>
+                          <span className="text-left pl-2 truncate text-gray-700 text-[13px]">
+                            <TextHighlighter
+                              text={item.country_name || "N/A"}
+                              search={debouncedSearch}
                             />
-                          </Tooltip>
-                        </span>
-                      </ListRow>
-                    ))
-                  ) : (
-                    !loading && (
-                      <div className="py-10 text-center text-gray-400 italic w-full">
-                        No records found
-                      </div>
-                    )
-                  ),
+                          </span>
+                          <span className="text-left pl-2 truncate text-gray-700 text-[13px]">
+                            <TextHighlighter
+                              text={item.state_name || item.name || ""}
+                              search={debouncedSearch}
+                            />
+                          </span>
+                          <span className="text-left pl-2 text-gray-700 text-[13px]">
+                            {item.sort_order}
+                          </span>
+                          <span className="flex justify-center">
+                            <button
+                              onClick={() =>
+                                handleStatusToggle(item.id, item.status)
+                              }
+                              className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
+                                String(item.status) === "1"
+                                  ? "bg-green-100 text-green-800"
+                                  : "bg-red-100 text-red-800"
+                              }`}
+                            >
+                              {String(item.status) === "1"
+                                ? "Active"
+                                : "Inactive"}
+                            </button>
+                          </span>
+                          <span className="flex justify-center gap-3">
+                            <Tooltip title="Edit">
+                              <Edit
+                                size={16}
+                                className="text-blue-600 hover:text-blue-800 cursor-pointer"
+                                onClick={() => handleOpenModal(item)}
+                              />
+                            </Tooltip>
+                            <Tooltip title="Delete">
+                              <Trash2
+                                size={16}
+                                className="text-red-600 hover:text-red-800 cursor-pointer"
+                                onClick={() => handleDeleteClick(item.id)}
+                              />
+                            </Tooltip>
+                          </span>
+                        </ListRow>
+                      ))
+                    : !loading && (
+                        <div className="py-10 text-center text-gray-400 italic w-full">
+                          No records found
+                        </div>
+                      ),
               }}
             </ListTable>
           </div>
@@ -461,7 +471,9 @@ const StatePage = () => {
             </label>
             <select
               value={formData.country_id}
-              onChange={(e) => setFormData({ ...formData, country_id: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, country_id: e.target.value })
+              }
               required
               className="w-full border p-2 rounded bg-white"
             >
@@ -480,7 +492,9 @@ const StatePage = () => {
             <input
               type="text"
               value={formData.state_name}
-              onChange={(e) => setFormData({ ...formData, state_name: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, state_name: e.target.value })
+              }
               required
               className="w-full border p-2 rounded"
             />
@@ -490,7 +504,9 @@ const StatePage = () => {
             <input
               type="number"
               value={formData.sort_order}
-              onChange={(e) => setFormData({ ...formData, sort_order: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, sort_order: e.target.value })
+              }
               className="w-full border p-2 rounded"
             />
           </div>
@@ -500,7 +516,9 @@ const StatePage = () => {
             </label>
             <select
               value={formData.status}
-              onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, status: e.target.value })
+              }
               className="w-full border p-2 rounded bg-white"
             >
               <option value="1">Active</option>

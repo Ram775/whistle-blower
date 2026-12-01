@@ -171,11 +171,7 @@ const CountryPage = () => {
       <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
         <div>
           <h2 className="text-lg font-bold text-[#1b2a5e]">Country Management</h2>
-          <div className="flex items-center text-xs text-gray-500 mt-1">
-            <a href="/admin/dashboard" className="text-[#1b2a5e] hover:underline font-medium">Home</a>
-            <span className="mx-1.5">›</span>
-            <span className="font-medium">Country</span>
-          </div>
+        
         </div>
       </div>
 
