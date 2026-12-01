@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { User, Save } from "lucide-react";
 import { authService } from "../../services/authService";
@@ -48,9 +47,7 @@ const Profile = () => {
         notify.success("Profile updated successfully!");
       }
     } catch (error) {
-      notify.error(
-        error.response?.data?.message || "Failed to update profile"
-      );
+      notify.error(error.response?.data?.message || "Failed to update profile");
     } finally {
       setLoading(false);
     }
@@ -62,10 +59,8 @@ const Profile = () => {
   return (
     <div className="min-h-screen bg-gray-50 py-8 px-4">
       <div className="max-w-4xl mx-auto">
-
         {/* Card */}
         <div className="bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden">
-
           {/* Header */}
           <div className="px-6 py-5 border-b border-gray-200 flex items-center gap-3">
             <div className="w-11 h-11 rounded-full bg-orange-50 text-orange-600 flex items-center justify-center">
@@ -84,7 +79,6 @@ const Profile = () => {
 
           {/* Form */}
           <form onSubmit={handleProfileUpdate} className="p-6 space-y-5">
-
             {/* First Name & Last Name */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
@@ -183,7 +177,6 @@ const Profile = () => {
                 )}
               </button>
             </div>
-
           </form>
         </div>
       </div>

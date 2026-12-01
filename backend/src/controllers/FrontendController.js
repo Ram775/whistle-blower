@@ -44,7 +44,7 @@ export const accountLogin = async (req, res) => {
         type: "customer",
         first_name: user.first_name,
         last_name: user.last_name,
-        email_id: user.email_id,
+        // email_id: user.email_id,
       },
       process.env.JWT_SECRET,
       { expiresIn: process.env.JWT_EXPIRES_IN || "15m" },
@@ -89,7 +89,7 @@ export const accountLogin = async (req, res) => {
         id: user.id,
         first_name: user.first_name,
         last_name: user.last_name,
-        email_id: user.email_id,
+        // email_id: user.email_id,
         role_id: user.role_id,
       },
     });
@@ -152,8 +152,6 @@ export const getRegistrationData = async (req, res) => {
   }
 };
 
-
-
 export const getCustomerProfile = async (req, res) => {
   try {
     // Only customer sessions allowed
@@ -175,7 +173,6 @@ export const getCustomerProfile = async (req, res) => {
         role_id: req.user.role_id,
       },
     });
-
   } catch (error) {
     console.error("Get Customer Profile Error:", error);
 
@@ -185,5 +182,3 @@ export const getCustomerProfile = async (req, res) => {
     });
   }
 };
-
-

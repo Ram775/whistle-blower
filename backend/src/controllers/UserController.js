@@ -99,9 +99,9 @@ export const loginSubmit = async (req, res) => {
         id: user.id,
         role_id: user.role_id,
         type: "admin",
-        first_name: user.first_name,
-        last_name: user.last_name,
-        email_id: user.email_id,
+        // first_name: user.first_name,
+        // last_name: user.last_name,
+        // email_id: user.email_id,
       },
       process.env.JWT_SECRET,
       { expiresIn: process.env.JWT_EXPIRES_IN || "15m" },
@@ -138,10 +138,10 @@ export const loginSubmit = async (req, res) => {
       user: {
         id: user.id,
         role_id: user.role_id,
-        first_name: user.first_name,
-        last_name: user.last_name,
-        email_id: user.email_id,
-        mobile_no: user.mobile_no,
+        // first_name: user.first_name,
+        // last_name: user.last_name,
+        // email_id: user.email_id,
+        // mobile_no: user.mobile_no,
       },
     });
   } catch (error) {
