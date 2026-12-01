@@ -2,40 +2,61 @@ import axios from "axios";
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api",
-  withCredentials: true, // ✅ Ye line cookies ko automatically bhejegi
+  withCredentials: true,
 });
 
-// ❌ Request Interceptor hata diya (ab Authorization header ki zaroorat nahi)
+const isPublicRequest = (url = "") => {
+  const publicEndpoints = [
+    "/login",
+    "/account_login",
+    "/logout",
+    "/forgot-password",
+    "/reset-password",
+    "/send-otp",
+    "/verify-otp",
+    "-public",
+    "/master/states/list",
+    "/master/districts/get_list",
+    "/master/cities/get_list",
+    "/master/countries/list",
+  ];
 
+  return publicEndpoints.some((endpoint) => url.includes(endpoint));
+};
+
+// Response Interceptor
 api.interceptors.response.use(
   (response) => response,
+
   (error) => {
     const url = error.config?.url || "";
+    const status = error.response?.status;
+    const pathname = window.location.pathname;
 
-    const isPublicRequest =
-      url.includes("/login") ||
-      url.includes("/account_login") ||
-      url.includes("/logout") ||
-      url.includes("/forgot-password") ||
-      url.includes("/send-otp") ||
-      url.includes("/verify-otp") ||
-      url.includes("-public") ||
-      url.includes("/master/states/list") ||
-      url.includes("/master/districts/get_list") ||
-      url.includes("/master/cities/get_list") ||
-      url.includes("/master/countries/list");
-
-    // ✅ 401 aane par session expire maan lo
-    if (error.response?.status === 401 && !isPublicRequest) {
-      // LocalStorage clean karne ki zaroorat nahi hai, cookie khud clear ho jayegi ya
-      // next login pe overwrite ho jayegi
-
-      if (window.location.pathname.startsWith("/admin")) {
-        window.location.href = "/admin/login";
-      } else {
-        window.location.href = "/login";
-      }
+    if (status !== 401) {
+      return Promise.reject(error);
     }
+
+    if (isPublicRequest(url)) {
+      return Promise.reject(error);
+    }
+
+    if (pathname.startsWith("/admin")) {
+      if (pathname === "/admin/login") {
+        return Promise.reject(error);
+      }
+
+      window.location.replace("/admin/login");
+
+      return Promise.reject(error);
+    }
+
+    if (pathname === "/login") {
+      return Promise.reject(error);
+    }
+
+    window.location.replace("/login");
+
     return Promise.reject(error);
   },
 );

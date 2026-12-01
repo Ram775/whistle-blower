@@ -37,60 +37,86 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   // Initial session restoration
-  useEffect(() => {
-    let active = true;
 
-    const initializeAuth = async () => {
-      const pathname = window.location.pathname;
+useEffect(() => {
+  let active = true;
 
-      const isAdminRoute =
-        pathname.startsWith("/admin/") &&
-        !pathname.startsWith("/admin/login") &&
-        !pathname.startsWith("/admin/forgot-password") &&
-        !pathname.startsWith("/admin/reset-password");
+  const initializeAuth = async () => {
+    const pathname = window.location.pathname;
 
-      // Public customer pages - no session check required
-      const publicCustomerPaths = [
-        "/",
-        "/login",
-        "/register",
-        "/forgot-password",
-        "/reset-password",
-      ];
+    const isAdminPath = pathname.startsWith("/admin");
 
-      const isPublicCustomerRoute = publicCustomerPaths.includes(pathname);
+    const isAdminPublicRoute = [
+      "/admin/login",
+      "/admin/forgot-password",
+      "/admin/reset-password",
+    ].includes(pathname);
 
-      try {
-        if (isAdminRoute) {
-          const response = await authService.getProfile();
+    const publicCustomerPaths = [
+      "/",
+      "/login",
+      "/register",
+      "/forgot-password",
+      "/reset-password",
+    ];
 
-          if (active) {
-            setUser(response?.status ? response.data || response.user : null);
-          }
-        } else if (!isPublicCustomerRoute) {
-          const response = await authService.getCustomerProfile();
+    const isPublicCustomerRoute =
+      publicCustomerPaths.includes(pathname);
 
-          if (active) {
-            setUser(response?.status ? response.data || response.user : null);
-          }
-        }
-      } catch (error) {
-        if (active) {
-          setUser(null);
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
+    try {
+      // Admin public pages: No profile API call
+      if (isAdminPath && isAdminPublicRoute) {
+        return;
       }
-    };
 
-    initializeAuth();
+      // Protected admin pages
+      if (isAdminPath) {
+        const response = await authService.getProfile();
 
-    return () => {
-      active = false;
-    };
-  }, []);
+        if (active) {
+          setUser(
+            response?.status
+              ? response.data || response.user
+              : null
+          );
+        }
+
+        return;
+      }
+
+      // Customer public pages: No profile API call
+      if (isPublicCustomerRoute) {
+        return;
+      }
+
+      // Protected customer pages
+      const response = await authService.getCustomerProfile();
+
+      if (active) {
+        setUser(
+          response?.status
+            ? response.data || response.user
+            : null
+        );
+      }
+    } catch (error) {
+      if (active) {
+        setUser(null);
+      }
+    } finally {
+      if (active) {
+        setLoading(false);
+      }
+    }
+  };
+
+  initializeAuth();
+
+  return () => {
+    active = false;
+  };
+}, []);
+
 
   // Login
   const login = (userData) => {
