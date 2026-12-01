@@ -49,11 +49,8 @@ const Profile = () => {
     "w-full border border-gray-300 rounded p-2 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all";
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-lg font-bold text-[#1b2a5e]">My Profile</h1>
-      </div>
-
+    <div className="max-w-7xl mx-auto space-y-6">
+     
       {/* Full Width Card (No grid now, since only 1 card is left) */}
       <div className="bg-white p-6 md:p-8 rounded-lg shadow-sm border border-gray-200">
         
