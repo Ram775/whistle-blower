@@ -4,15 +4,11 @@ import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import { getSecurityContext } from "../utils/security.js";
 import { sendSecurityAlertEmail } from "../utils/mailer.js";
-
-// ✅ Single clean import
 import {
   setAuthCookie,
   setRefreshCookie,
   clearAuthCookies,
 } from "../middlewares/cookieHelper.js";
-
-// ❌ generateToken function hata diya (ab use nahi ho raha)
 
 export const accountLogin = async (req, res) => {
   try {
@@ -41,9 +37,6 @@ export const accountLogin = async (req, res) => {
       });
     }
 
-    // ==============================
-    // ✅ ACCESS TOKEN (15 min)
-    // ==============================
     const token = jwt.sign(
       {
         id: user.id,
@@ -57,9 +50,6 @@ export const accountLogin = async (req, res) => {
       { expiresIn: process.env.JWT_EXPIRES_IN || "15m" },
     );
 
-    // ==============================
-    // ✅ REFRESH TOKEN (7 days)
-    // ==============================
     const refreshToken = jwt.sign(
       {
         id: user.id,
@@ -75,8 +65,6 @@ export const accountLogin = async (req, res) => {
     const expiresInSeconds = decoded.exp - Math.floor(Date.now() / 1000);
     const refreshExpiresInSeconds =
       decodedRefresh.exp - Math.floor(Date.now() / 1000);
-
-    // ✅ Dono cookies set karo
     setAuthCookie(res, token, expiresInSeconds);
     setRefreshCookie(res, refreshToken, refreshExpiresInSeconds);
 
@@ -163,3 +151,4 @@ export const getRegistrationData = async (req, res) => {
       .json({ status: false, message: "Internal Server Error" });
   }
 };
+

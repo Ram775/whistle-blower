@@ -11,3 +11,5 @@ node_modules/
 dist/
 build/
 backend/uploads/*
+backend/logs/*
+backend/keys/*

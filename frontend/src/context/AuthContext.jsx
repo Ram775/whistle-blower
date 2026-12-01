@@ -1,53 +1,79 @@
-import { createContext, useState, useContext, useEffect } from 'react';
-import api from '../api/axios'; // Apna axios path check kar lena
+import {
+  createContext,
+  useState,
+  useContext,
+  useEffect,
+  useCallback,
+} from "react";
 
-const AuthContext = createContext();
+import { authService } from "../services/authService";
+
+const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
-    const [user, setUser] = useState(null);
-    const [loading, setLoading] = useState(true); // App load hote waqt check karne ke liye
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-    // ✅ Initial Load: Cookie valid hai ya nahi check karo
-    useEffect(() => {
-        const checkAuthStatus = async () => {
-            try {
-                // Backend me ek route hona chahiye jo cookie verify karke user de
-                const response = await api.get('/profile'); 
-                setUser(response.data.data);
-            } catch (error) {
-                // 401 aayega agar cookie valid nahi hai
-                setUser(null);
-            } finally {
-                setLoading(false);
-            }
-        };
+  const checkAuthStatus = useCallback(async () => {
+    try {
+      const response = await authService.getProfile();
 
-        checkAuthStatus();
-    }, []);
+      if (response.status) {
+        setUser(response.data);
+      } else {
+        setUser(null);
+      }
+    } catch (error) {
+      setUser(null);
+    }
+  }, []);
 
-    // ✅ Login Method
-    const login = (userData) => {
-        // userData backend login response se aayega
-        setUser(userData); 
-    };
+  useEffect(() => {
+    const isAdminRoute =
+      window.location.pathname.startsWith("/admin") &&
+      !window.location.pathname.startsWith("/admin/login") &&
+      !window.location.pathname.startsWith("/admin/forgot-password") &&
+      !window.location.pathname.startsWith("/admin/reset-password");
 
-    // ✅ Logout Method
-    const logout = async () => {
-        try {
-            await api.post('/logout'); // Backend cookie clear karega
-        } catch (error) {
-            console.error("Logout error", error);
-        } finally {
-            setUser(null);
-            window.location.href = '/login'; // Force redirect
-        }
-    };
+    if (!isAdminRoute) {
+      setLoading(false);
+      return;
+    }
 
-    return (
-        <AuthContext.Provider value={{ user, loading, login, logout }}>
-            {!loading && children}
-        </AuthContext.Provider>
-    );
+    checkAuthStatus().finally(() => {
+      setLoading(false);
+    });
+  }, [checkAuthStatus]);
+
+  const login = (userData) => {
+    setUser(userData);
+  };
+
+  const logout = async () => {
+    try {
+      await authService.adminLogout();
+    } catch (error) {
+      console.error("Logout error:", error);
+    } finally {
+      setUser(null);
+      window.location.replace("/admin/login");
+    }
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        isAuthenticated: !!user,
+        login,
+        logout,
+        checkAuthStatus,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 };
 
 export const useAuth = () => useContext(AuthContext);

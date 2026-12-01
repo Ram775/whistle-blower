@@ -15,8 +15,11 @@ import { sendSecurityAlertEmail } from "../utils/mailer.js";
 import {
   setAuthCookie,
   setRefreshCookie,
+  clearAuthCookies
 } from "../middlewares/cookieHelper.js";
 import { setOtpCookie, clearOtpCookie } from "../middlewares/cookieHelper.js";
+
+
 
 // ==============================
 // Helper: Password Compare (Laravel compatible)
@@ -39,7 +42,7 @@ const hashPassword = async (plainPassword) => {
 // ==============================
 // 1. Admin Login
 // ==============================
-// Import update karo
+
 export const loginSubmit = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -148,6 +151,31 @@ export const loginSubmit = async (req, res) => {
       .json({ status: false, message: "Internal Server Error" });
   }
 };
+
+
+// ==============================
+// Admin Logout
+// ==============================
+export const logout = async (req, res) => {
+  try {
+    clearAuthCookies(res);
+
+    return res.status(200).json({
+      status: true,
+      message: "Successfully logged out",
+    });
+  } catch (error) {
+    console.error("Logout Error:", error);
+
+    return res.status(500).json({
+      status: false,
+      message: "Internal Server Error",
+    });
+  }
+};
+
+
+
 
 // ==============================
 // 2. Dashboard Stats

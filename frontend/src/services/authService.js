@@ -6,6 +6,16 @@ export const authService = {
     const response = await api.post("/users/login", credentials);
     return response.data;
   },
+  // Admin Logout
+  adminLogout: async () => {
+    const response = await api.post("/users/logout");
+    return response.data;
+  },
+
+  customerLogout: async () => {
+    const response = await api.post("/frontend/logout");
+    return response.data;
+  },
 
   // Customer Login
   customerLogin: async (credentials) => {

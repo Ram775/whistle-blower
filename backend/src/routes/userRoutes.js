@@ -1,6 +1,7 @@
 import express from "express";
 import {
   loginSubmit,
+  logout,
   dashboard,
   checkDuplication,
   checkEmailDuplication,
@@ -30,8 +31,8 @@ import {
   loginLimiter,
   otpSendLimiter,
   otpVerifyLimiter,
-  userReadLimiter,   // ✅ Add kiya
-  userWriteLimiter,  // ✅ Add kiya
+  userReadLimiter, // ✅ Add kiya
+  userWriteLimiter, // ✅ Add kiya
 } from "../middlewares/rateLimiter.js";
 
 const router = express.Router();
@@ -41,6 +42,7 @@ router.use(checkBlockedIP);
 
 // ================= PUBLIC ROUTES =================
 router.post("/login", loginValidator, loginLimiter, loginSubmit);
+router.post("/logout", logout);
 router.post("/check_duplication", checkDuplication);
 router.post("/check_email_duplication", checkEmailDuplication);
 router.post("/forgot-password", forgotPassword);
@@ -56,14 +58,38 @@ router.get("/dashboard", allowRoles(1, 2), userReadLimiter, dashboard);
 
 // Profile
 router.get("/profile", allowRoles(1, 2), userReadLimiter, getProfile);
-router.put("/profile", allowRoles(1, 2), userWriteLimiter, updateProfileValidator, updateProfile);
-router.put("/change-password", allowRoles(1, 2), userWriteLimiter, updatePasswordValidator, updatePassword);
+router.put(
+  "/profile",
+  allowRoles(1, 2),
+  userWriteLimiter,
+  updateProfileValidator,
+  updateProfile,
+);
+router.put(
+  "/change-password",
+  allowRoles(1, 2),
+  userWriteLimiter,
+  updatePasswordValidator,
+  updatePassword,
+);
 
 // User CRUD
 router.get("/", allowRoles(1, 2), userReadLimiter, listUsers);
-router.post("/", allowRoles(1, 2), userWriteLimiter, storeUserValidator, storeUser);
+router.post(
+  "/",
+  allowRoles(1, 2),
+  userWriteLimiter,
+  storeUserValidator,
+  storeUser,
+);
 router.get("/:id/edit", allowRoles(1, 2), userReadLimiter, editUser);
-router.put("/:id", allowRoles(1, 2), userWriteLimiter, updateUserValidator, updateUser);
+router.put(
+  "/:id",
+  allowRoles(1, 2),
+  userWriteLimiter,
+  updateUserValidator,
+  updateUser,
+);
 router.post("/change_status", allowRoles(1, 2), userWriteLimiter, changeStatus);
 
 export default router;
