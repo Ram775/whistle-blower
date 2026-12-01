@@ -172,7 +172,7 @@ const UserLogin = () => {
       const response = await authService.customerLogin(formData);
 
       if (response.status) {
-        login(response.user, response.token);
+        login(response.user);
         notify.success(`Welcome back, ${response.user.first_name || "User"}!`);
         navigate("/dashboard");
       } else {

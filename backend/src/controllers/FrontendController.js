@@ -5,27 +5,20 @@ import crypto from "crypto";
 import { getSecurityContext } from "../utils/security.js";
 import { sendSecurityAlertEmail } from "../utils/mailer.js";
 
-const generateToken = (user, role = "customer") => {
-  return jwt.sign(
-    {
-      id: user.id,
-      role_id: user.role_id,
-      type: role,
-      first_name: user.first_name,
-      last_name: user.last_name,
-      email_id: user.email_id,
-    },
-    process.env.JWT_SECRET,
-    { expiresIn: "1d" },
-  );
-};
+// ✅ Single clean import
+import {
+  setAuthCookie,
+  setRefreshCookie,
+  clearAuthCookies,
+} from "../middlewares/cookieHelper.js";
+
+// ❌ generateToken function hata diya (ab use nahi ho raha)
 
 export const accountLogin = async (req, res) => {
   try {
     const { id_type, id_number, dob } = req.body;
     const security = getSecurityContext(req);
 
-    // 1. Decrypt ID
     const memberId = decryptClientIdNumber(id_number);
     if (memberId === null) {
       return res
@@ -35,12 +28,10 @@ export const accountLogin = async (req, res) => {
 
     const idHash = User.hashIdNumber(memberId);
 
-    // 2. Find User
     const user = await User.findOne({
       where: { id_type, id_number_hash: idHash, dob, role_id: 3, status: "1" },
     });
 
-    // ❌ Invalid Credentials
     if (!user) {
       const remaining = parseInt(req.rateLimit?.remaining || 4);
       return res.status(401).json({
@@ -50,10 +41,45 @@ export const accountLogin = async (req, res) => {
       });
     }
 
-    // ✅ Successful Login
-    const token = generateToken(user, "customer");
+    // ==============================
+    // ✅ ACCESS TOKEN (15 min)
+    // ==============================
+    const token = jwt.sign(
+      {
+        id: user.id,
+        role_id: user.role_id,
+        type: "customer",
+        first_name: user.first_name,
+        last_name: user.last_name,
+        email_id: user.email_id,
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: process.env.JWT_EXPIRES_IN || "15m" },
+    );
 
-    // ✅ Security Alert Email (Successful Login)
+    // ==============================
+    // ✅ REFRESH TOKEN (7 days)
+    // ==============================
+    const refreshToken = jwt.sign(
+      {
+        id: user.id,
+        role_id: user.role_id,
+        type: "customer",
+      },
+      process.env.JWT_REFRESH_SECRET,
+      { expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || "7d" },
+    );
+
+    const decoded = jwt.decode(token);
+    const decodedRefresh = jwt.decode(refreshToken);
+    const expiresInSeconds = decoded.exp - Math.floor(Date.now() / 1000);
+    const refreshExpiresInSeconds =
+      decodedRefresh.exp - Math.floor(Date.now() / 1000);
+
+    // ✅ Dono cookies set karo
+    setAuthCookie(res, token, expiresInSeconds);
+    setRefreshCookie(res, refreshToken, refreshExpiresInSeconds);
+
     try {
       await sendSecurityAlertEmail(user.email_id, {
         type: "LOGIN_SUCCESS",
@@ -69,7 +95,8 @@ export const accountLogin = async (req, res) => {
     return res.status(200).json({
       status: true,
       message: "Successfully Login",
-      token,
+      expires_in: decoded.exp,
+      expires_in_seconds: expiresInSeconds,
       user: {
         id: user.id,
         first_name: user.first_name,
@@ -87,6 +114,7 @@ export const accountLogin = async (req, res) => {
 };
 
 export const logout = async (req, res) => {
+  clearAuthCookies(res);
   return res.status(200).json({ status: true, message: "Successfully Logout" });
 };
 

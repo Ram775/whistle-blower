@@ -9,6 +9,7 @@ import routes from './routes/index.js';
 import { multerErrorHandler } from './middlewares/uploadMiddleware.js';
 import logger from './utils/logger.js';
 
+
 dotenv.config();
 
 const app = express();
@@ -16,6 +17,7 @@ const app = express();
 // ✅ Trust Proxy (Production me Nginx/Cloudflare/Load Balancer ke liye MUST)
 // Iske bina rate limiting sahi se IP detect nahi kar payegi
 app.set('trust proxy', 1);
+
 
 // ✅ Ensure logs folder exists
 const logDir = path.join(process.cwd(), 'logs');

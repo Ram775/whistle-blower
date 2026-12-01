@@ -100,7 +100,7 @@ const Login = () => {
       });
 
       if (response.status) {
-        login(response.user, response.token);
+      login(response.user);
         notify.success("Login Successful! Welcome back.");
         navigate("/admin/dashboard");
       } else {

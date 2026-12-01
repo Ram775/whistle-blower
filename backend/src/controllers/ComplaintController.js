@@ -52,33 +52,6 @@ export const sendOtp = async (req, res) => {
     }
 };
 
-// export const verifyOtp = async (req, res) => {
-//     try {
-//         const { otp, otp_token } = req.body;
-//         if (!otp_token) return res.status(400).json({ success: false, message: 'OTP session invalid' });
-
-//         const decoded = jwt.verify(otp_token, process.env.JWT_SECRET);
-//         if (decoded.otp !== otp) {
-//             return res.status(400).json({ success: false, message: 'Invalid OTP' });
-//         }
-
-//         const verifiedToken = jwt.sign(
-//             { email_verified: decoded.email },
-//             process.env.JWT_SECRET,
-//             { expiresIn: '15m' }
-//         );
-
-//         return res.status(200).json({
-//             success: true,
-//             message: 'OTP verified successfully',
-//             verified_token: verifiedToken
-//         });
-//     } catch (error) {
-//         return res.status(400).json({ success: false, message: 'OTP expired or invalid' });
-//     }
-// };
-
-
 
 export const verifyOtp = async (req, res) => {
     try {
@@ -451,7 +424,7 @@ export const updateComplaintStatus = async (req, res) => {
     }
 };
 
-// ✅ Helper: Status text nikalne ke liye
+//  Helper: Status text nikalne ke liye
 const getStatusText = (status) => {
     if (status === 1) return 'Pending';
     if (status === 2) return 'Under Processing';
