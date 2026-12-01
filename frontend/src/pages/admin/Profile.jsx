@@ -4,7 +4,6 @@ import { authService } from "../../services/authService";
 import { useAuth } from "../../context/AuthContext";
 import { notify } from "../../utils/notify";
 
-
 const Profile = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
@@ -35,7 +34,6 @@ const Profile = () => {
       const response = await authService.updateProfile(profileData);
       if (response.status) {
         notify.success("Profile updated successfully!");
-        setTimeout(() => window.location.reload(), 1000);
       }
     } catch (error) {
       notify.error(error.response?.data?.message || "Failed to update profile");
@@ -50,25 +48,26 @@ const Profile = () => {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-     
       {/* Full Width Card (No grid now, since only 1 card is left) */}
       <div className="bg-white p-6 md:p-8 rounded-lg shadow-sm border border-gray-200">
-        
         {/* Header */}
         <div className="flex items-center gap-3 mb-6 pb-4 border-b border-gray-100">
           <div className="w-12 h-12 rounded-full bg-blue-50 text-[#1b2a5e] flex items-center justify-center">
             <User size={24} />
           </div>
           <div>
-            <h2 className="text-base font-bold text-[#1b2a5e]">Update Profile</h2>
-            <p className="text-sm text-gray-500">Update your personal information here.</p>
+            <h2 className="text-base font-bold text-[#1b2a5e]">
+              Update Profile
+            </h2>
+            <p className="text-sm text-gray-500">
+              Update your personal information here.
+            </p>
           </div>
         </div>
 
         {/* Form */}
         <form onSubmit={handleProfileUpdate} className="space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-1">
                 First Name <span className="text-red-500">*</span>
@@ -76,18 +75,24 @@ const Profile = () => {
               <input
                 type="text"
                 value={profileData.first_Name}
-                onChange={(e) => setProfileData({ ...profileData, first_Name: e.target.value })}
+                onChange={(e) =>
+                  setProfileData({ ...profileData, first_Name: e.target.value })
+                }
                 className={inputClass}
                 required
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">Last Name</label>
+              <label className="block text-sm font-semibold text-gray-700 mb-1">
+                Last Name
+              </label>
               <input
                 type="text"
                 value={profileData.last_Name}
-                onChange={(e) => setProfileData({ ...profileData, last_Name: e.target.value })}
+                onChange={(e) =>
+                  setProfileData({ ...profileData, last_Name: e.target.value })
+                }
                 className={inputClass}
               />
             </div>
@@ -99,18 +104,24 @@ const Profile = () => {
               <input
                 type="email"
                 value={profileData.email_id}
-                onChange={(e) => setProfileData({ ...profileData, email_id: e.target.value })}
+                onChange={(e) =>
+                  setProfileData({ ...profileData, email_id: e.target.value })
+                }
                 className={inputClass}
                 required
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">Mobile Number</label>
+              <label className="block text-sm font-semibold text-gray-700 mb-1">
+                Mobile Number
+              </label>
               <input
                 type="text"
                 value={profileData.mobile_no}
-                onChange={(e) => setProfileData({ ...profileData, mobile_no: e.target.value })}
+                onChange={(e) =>
+                  setProfileData({ ...profileData, mobile_no: e.target.value })
+                }
                 className={inputClass}
               />
             </div>

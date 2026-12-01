@@ -152,3 +152,38 @@ export const getRegistrationData = async (req, res) => {
   }
 };
 
+
+
+export const getCustomerProfile = async (req, res) => {
+  try {
+    // Only customer sessions allowed
+    if (req.userType !== "customer" || Number(req.user.role_id) !== 3) {
+      return res.status(403).json({
+        status: false,
+        message: "Customer access only",
+      });
+    }
+
+    return res.status(200).json({
+      status: true,
+      message: "Customer session restored successfully",
+      data: {
+        id: req.user.id,
+        first_name: req.user.first_name,
+        last_name: req.user.last_name,
+        email_id: req.user.email_id,
+        role_id: req.user.role_id,
+      },
+    });
+
+  } catch (error) {
+    console.error("Get Customer Profile Error:", error);
+
+    return res.status(500).json({
+      status: false,
+      message: "Internal Server Error",
+    });
+  }
+};
+
+

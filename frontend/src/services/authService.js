@@ -29,6 +29,11 @@ export const authService = {
     return response.data;
   },
 
+    getCustomerProfile: async () => {
+    const response = await api.get("/frontend/profile");
+    return response.data;
+  },
+
   // Update Profile
   updateProfile: async (data) => {
     const response = await api.put("/users/profile", data);

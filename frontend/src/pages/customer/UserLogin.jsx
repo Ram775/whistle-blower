@@ -170,11 +170,12 @@ const UserLogin = () => {
 
     try {
       const response = await authService.customerLogin(formData);
-
       if (response.status) {
         login(response.user);
+
         notify.success(`Welcome back, ${response.user.first_name || "User"}!`);
-        navigate("/dashboard");
+
+        navigate("/dashboard", { replace: true });
       } else {
         notify.error(response.message || "Login failed.");
       }
