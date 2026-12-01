@@ -6,11 +6,6 @@
     "auditLog": "C:\\Users\\shree\\Desktop\\whistle-blower\\backend\\logs\\.fefb76f517a699ded73aea260f64cf5fcf91dda4-audit.json",
     "files": [
         {
-            "date": 1794660738519,
-            "name": "C:\\Users\\shree\\Desktop\\whistle-blower\\backend\\logs\\application-2026-11-14.log",
-            "hash": "676fc872b1f25c5b0b14254b910e3cd748bc70b19cf4f92b43eab7545e5ca43a"
-        },
-        {
             "date": 1794891375599,
             "name": "C:\\Users\\shree\\Desktop\\whistle-blower\\backend\\logs\\application-2026-11-17.log",
             "hash": "6e5c71239e9a33a426ad73f8d07b571ff39cafb8cdb46b53b6b6f193a9511195"
@@ -34,6 +29,31 @@
             "date": 1795236092012,
             "name": "C:\\Users\\shree\\Desktop\\whistle-blower\\backend\\logs\\application-2026-11-21.log",
             "hash": "b0825c427841659ee258698cc962c988127eaaa8a7198ce06522decffefd186d"
+        },
+        {
+            "date": 1795416204775,
+            "name": "C:\\Users\\shree\\Desktop\\whistle-blower\\backend\\logs\\application-2026-11-23.log",
+            "hash": "65ee492fa6135056757ecc9e251fec4599c335cba4cb6b07d91b9cf2b9bcab22"
+        },
+        {
+            "date": 1795771492990,
+            "name": "C:\\Users\\shree\\Desktop\\whistle-blower\\backend\\logs\\application-2026-11-27.log",
+            "hash": "406026035cf93992ee5bb95de9809aa99a0cdc3f91a42645e1387ea14f143f67"
+        },
+        {
+            "date": 1795858313118,
+            "name": "C:\\Users\\shree\\Desktop\\whistle-blower\\backend\\logs\\application-2026-11-28.log",
+            "hash": "38b6e7a1fd3cd0ea59226764f3906e472ff1888f2961d1dae2f354b1dc48c515"
+        },
+        {
+            "date": 1796014883951,
+            "name": "C:\\Users\\shree\\Desktop\\whistle-blower\\backend\\logs\\application-2026-11-30.log",
+            "hash": "c0d7de4a7ab279b480b6078d2f70a92bdb09dc2bd4a80c48d1ce795daf0290a6"
+        },
+        {
+            "date": 1796100435799,
+            "name": "C:\\Users\\shree\\Desktop\\whistle-blower\\backend\\logs\\application-2026-12-01.log",
+            "hash": "eccb7d9dc6c6ca4495581c2fc1c5d160b76b6e8c6d5b7cce14c2281cff4a297a"
         }
     ],
     "hashType": "sha256"

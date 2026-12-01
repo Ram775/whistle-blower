@@ -348,7 +348,7 @@ export default function ComplaintList() {
                 No records found
               </div>
             )}
-            {paginatedData.map((item) => (
+            {paginatedData.map((item,idx) => (
               <div
                 key={item?.id}
                 className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm space-y-2.5"
@@ -356,7 +356,7 @@ export default function ComplaintList() {
                 <div className="flex items-start justify-between gap-2 border-b border-gray-100 pb-2">
                   <div>
                     <span className="text-[11px] font-semibold text-gray-500">
-                      #{item.sr}
+                      {idx + 1}
                     </span>
                     <h4 className="font-bold text-[#1b2a5e] text-sm break-all">
                       <TextHighlighter
@@ -461,14 +461,14 @@ export default function ComplaintList() {
                 ),
                 rows:
                   paginatedData.length > 0
-                    ? paginatedData.map((item) => (
+                    ? paginatedData.map((item,idx) => (
                         <ListRow
                           key={item?.id}
                           columns={gridTemplate}
                           className="bg-white hover:bg-gray-50 transition-colors border-b border-gray-100 last:border-none py-2"
                         >
                           <span className="text-center font-medium text-gray-700 text-[13px]">
-                            {item.sr}
+                            {idx + 1}
                           </span>
                           <Tooltip
                             title={item?.complaint_no || ""}

@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from "react";
-import {
-  getRoleFromToken,
-} from "../../api/authHelper";
+import { getRoleFromToken } from "../../api/authHelper";
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import {
   ChevronLeft,
@@ -15,19 +13,21 @@ import {
 import { Tooltip } from "antd";
 import logo from "/images/logo.png";
 import LogoutModel from "../common/LogoutModel";
+import { useAuth } from "../../context/AuthContext";
 
 const Sidebar = ({ collapsed, setCollapsed, NavData = [] }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const userRole = getRoleFromToken();
+  const { user, logout } = useAuth();
 
   const [isLogoutModelOpen, setIsLogoutModelOpen] = useState(false);
   const [isFooterExpanded, setIsFooterExpanded] = useState(false);
-  
+
   // Static full name (agar token se lena ho to change kar lena)
   const [fullName] = useState("Admin User");
   const initial = fullName ? fullName.charAt(0).toUpperCase() : "NA";
-  
+
   const [openMenus, setOpenMenus] = useState({});
 
   // Function to check if any child route is active
@@ -47,7 +47,6 @@ const Sidebar = ({ collapsed, setCollapsed, NavData = [] }) => {
     }
     return false;
   };
-
 
   const getActiveMenuName = (menus, currentPath) => {
     let deepestMatch = null;
@@ -103,8 +102,8 @@ const Sidebar = ({ collapsed, setCollapsed, NavData = [] }) => {
 
     findAndExpandParents(NavData);
     setOpenMenus((prev) => ({ ...prev, ...newOpenMenus }));
-    
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname]); // NavData removed from dependency to stop infinite loop
 
   // Update page title based on active menu (FIXED INFINITE LOOP)
@@ -113,7 +112,10 @@ const Sidebar = ({ collapsed, setCollapsed, NavData = [] }) => {
     let activeMenuName = getActiveMenuName(NavData, currentPath);
 
     if (!activeMenuName) {
-      if (currentPath.includes("edit-profile") || currentPath.includes("manage-profile")) {
+      if (
+        currentPath.includes("edit-profile") ||
+        currentPath.includes("manage-profile")
+      ) {
         activeMenuName = "My Profile";
       } else if (currentPath.includes("change-password")) {
         activeMenuName = "Change Password";
@@ -128,12 +130,14 @@ const Sidebar = ({ collapsed, setCollapsed, NavData = [] }) => {
       const pathSegments = currentPath.split("/").filter(Boolean);
       const lastSegment = pathSegments[pathSegments.length - 1];
       const fallbackTitle = lastSegment
-        ? lastSegment.replace(/-/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())
+        ? lastSegment
+            .replace(/-/g, " ")
+            .replace(/\b\w/g, (l) => l.toUpperCase())
         : "GICRe Whistleblower";
       document.title = `${fallbackTitle} | GICRe Whistleblower`;
     }
-    
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname]); // Removed dependencies to stop loop
 
   const toggleMenu = (menuName, level = 1) => {
@@ -168,8 +172,9 @@ const Sidebar = ({ collapsed, setCollapsed, NavData = [] }) => {
 
   const handleLogoutAction = () => {
     setIsLogoutModelOpen(false);
-    // Yahan apna logout logic dalna (jaise authService.manualLogout())
-    navigate("/");
+    logout();
+    notify.success("Logged out successfully");
+    navigate("/admin/login");
   };
 
   return (
@@ -235,9 +240,7 @@ const Sidebar = ({ collapsed, setCollapsed, NavData = [] }) => {
                   }}
                 >
                   {Icon && <Icon size={20} className="shrink-0" />}
-                  {!collapsed && (
-                    <div className="font-medium">{menu.name}</div>
-                  )}
+                  {!collapsed && <div className="font-medium">{menu.name}</div>}
                 </NavLink>
               );
             }
@@ -359,11 +362,7 @@ const Sidebar = ({ collapsed, setCollapsed, NavData = [] }) => {
             <div className="p-2 space-y-1 bg-[#162f6a]">
               <button
                 onClick={() => {
-                  navigate(
-                    userRole === "User"
-                      ? "/user/profile"
-                      : "/admin/profile"
-                  );
+                  navigate("/admin/profile");
                   handleMobileClose();
                 }}
                 className="w-full flex items-center gap-3 p-2.5 text-sm hover:bg-white/10 rounded transition-colors outline-none focus:bg-white/20"
@@ -376,7 +375,7 @@ const Sidebar = ({ collapsed, setCollapsed, NavData = [] }) => {
                   navigate(
                     userRole === "User"
                       ? "/user/change-password"
-                      : "/admin/change-password"
+                      : "/admin/change-password",
                   );
                   handleMobileClose();
                 }}

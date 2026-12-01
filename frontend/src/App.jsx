@@ -12,7 +12,6 @@ import ComplaintView from "./pages/admin/ComplaintView";
 import MasterData from "./pages/admin/MasterData";
 import Settings from "./pages/admin/Settings";
 import UserList from "./pages/admin/UserList";
-// import SliderList from "./pages/admin/SliderList";
 
 // Customer Pages
 import UserLogin from "./pages/customer/UserLogin";
@@ -24,7 +23,7 @@ import NotFound from "./pages/NotFound";
 import Profile from "./pages/admin/Profile";
 import ForgotPassword from "./pages/admin/ForgotPassword";
 import ResetPassword from "./pages/admin/ResetPassword";
-import LandingPage from "./pages/customer/LandingPage";
+
 import ChangePassword from "./pages/auth/ChangePassword";
 import UserLayout from "./layouts/UserLayout";
 import Unauthorized from "./pages/Unauthorized";
@@ -42,7 +41,8 @@ const App = () => {
     <AuthProvider>
       <Routes>
         {/* ================= PUBLIC ROUTES ================= */}
-        <Route path="/" element={<LandingPage />} />
+
+        <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/admin/forgot-password" element={<ForgotPassword />} />
         <Route
           path="/admin/reset-password/:token"

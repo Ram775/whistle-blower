@@ -1,83 +1,167 @@
-import { createContext, useState, useContext, useEffect } from 'react';
-import { jwtDecode } from 'jwt-decode';
+import {
+  createContext,
+  useState,
+  useContext,
+  useEffect,
+  useCallback,
+} from "react";
 
-const AuthContext = createContext();
+import { authService } from "../services/authService";
 
-// ✅ Helper: Token se user info nikalna
-const getUserFromToken = (token) => {
-    if (!token) return null;
-    try {
-        const decoded = jwtDecode(token);
-        return {
-            id: decoded.id,
-            role_id: decoded.role_id,
-            first_name: decoded.first_name || 'User',
-            last_name: decoded.last_name || '',
-            email_id: decoded.email_id || '',
-            type: decoded.type || 'customer',
-        };
-    } catch (error) {
-        console.error('Invalid token:', error);
-        return null;
-    }
-};
-
-// ✅ Helper: Token expiry check
-const isTokenExpired = (token) => {
-    if (!token) return true;
-    try {
-        const decoded = jwtDecode(token);
-        const currentTime = Date.now() / 1000;
-        return decoded.exp && decoded.exp < currentTime;
-    } catch {
-        return true;
-    }
-};
+const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
-    const [token, setToken] = useState(() => {
-        const savedToken = localStorage.getItem('token');
-        // ✅ Agar token expired hai toh clear kar do
-        if (savedToken && isTokenExpired(savedToken)) {
-            localStorage.removeItem('token');
-            return null;
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  // Restore existing session
+  const checkAuthStatus = useCallback(async (type = "customer") => {
+    try {
+      const response =
+        type === "admin"
+          ? await authService.getProfile()
+          : await authService.getCustomerProfile();
+
+      if (response?.status) {
+        const userData = response.data || response.user;
+        setUser(userData || null);
+        return userData || null;
+      }
+
+      setUser(null);
+      return null;
+    } catch (error) {
+      setUser(null);
+      return null;
+    }
+  }, []);
+
+  // Initial session restoration
+
+useEffect(() => {
+  let active = true;
+
+  const initializeAuth = async () => {
+    const pathname = window.location.pathname;
+
+    const isAdminPath = pathname.startsWith("/admin");
+
+    const isAdminPublicRoute = [
+      "/admin/login",
+      "/admin/forgot-password",
+      "/admin/reset-password",
+    ].includes(pathname);
+
+    const publicCustomerPaths = [
+      "/",
+      "/login",
+      "/register",
+      "/forgot-password",
+      "/reset-password",
+    ];
+
+    const isPublicCustomerRoute =
+      publicCustomerPaths.includes(pathname);
+
+    try {
+      // Admin public pages: No profile API call
+      if (isAdminPath && isAdminPublicRoute) {
+        return;
+      }
+
+      // Protected admin pages
+      if (isAdminPath) {
+        const response = await authService.getProfile();
+
+        if (active) {
+          setUser(
+            response?.status
+              ? response.data || response.user
+              : null
+          );
         }
-        return savedToken;
-    });
 
-    // ✅ User state token se derive hota hai (localStorage me save nahi)
-    const [user, setUser] = useState(() => getUserFromToken(token));
+        return;
+      }
 
-    // ✅ Token change hone pe user update karo
-    useEffect(() => {
-        if (token) {
-            const decodedUser = getUserFromToken(token);
-            setUser(decodedUser);
-        } else {
-            setUser(null);
-        }
-    }, [token]);
+      // Customer public pages: No profile API call
+      if (isPublicCustomerRoute) {
+        return;
+      }
 
-    const login = (userData, userToken) => {
-        // ✅ Sirf token save karo, user object nahi
-        localStorage.setItem('token', userToken);
-        setToken(userToken);
-        // User state effect se auto-update hoga
-    };
+      // Protected customer pages
+      const response = await authService.getCustomerProfile();
 
-    const logout = () => {
-        localStorage.removeItem('token');
-        // ✅ Purane data cleanup (agar pehle save hua ho)
-        localStorage.removeItem('user');
-        setToken(null);
+      if (active) {
+        setUser(
+          response?.status
+            ? response.data || response.user
+            : null
+        );
+      }
+    } catch (error) {
+      if (active) {
         setUser(null);
-    };
+      }
+    } finally {
+      if (active) {
+        setLoading(false);
+      }
+    }
+  };
 
-    return (
-        <AuthContext.Provider value={{ user, token, login, logout }}>
-            {children}
-        </AuthContext.Provider>
-    );
+  initializeAuth();
+
+  return () => {
+    active = false;
+  };
+}, []);
+
+
+  // Login
+  const login = (userData) => {
+    setUser(userData);
+  };
+
+  // Admin Logout
+  const logout = async () => {
+    try {
+      await authService.adminLogout();
+    } catch (error) {
+      console.error("Admin Logout Error:", error);
+    } finally {
+      setUser(null);
+      window.location.replace("/admin/login");
+    }
+  };
+
+  // Customer Logout
+  const customerLogout = async () => {
+    try {
+      await authService.customerLogout();
+    } catch (error) {
+      console.error("Customer Logout Error:", error);
+    } finally {
+      setUser(null);
+      window.location.replace("/login");
+    }
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        isAuthenticated: !!user,
+        login,
+        logout,
+        customerLogout,
+        checkAuthStatus,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 };
 
 export const useAuth = () => useContext(AuthContext);

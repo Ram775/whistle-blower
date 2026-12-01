@@ -1,66 +1,100 @@
 import { useEffect, useState } from "react";
-import { Outlet } from "react-router-dom";
-import AdminSidebar from "../components/sidebar/AdminSidebar"; // 2nd code ka path
-import Header from "../components/admin/Header";           // 2nd code ka path
+import { Outlet, useLocation } from "react-router-dom";
+import { Menu } from "lucide-react";
+import AdminSidebar from "../components/sidebar/AdminSidebar";
 import { Footer } from "antd/es/layout/layout";
 
 const AdminLayout = () => {
-  // 1st code ka logic: default laptop width ke hisaab se sidebar collapse rahe
-  const [collapsed, setCollapsed] = useState(window.innerWidth < 1024); 
-  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
 
-  // --- 1. IMPROVED RESPONSIVE LOGIC ---
+  const [collapsed, setCollapsed] = useState(window.innerWidth < 1024);
+
+  const location = useLocation();
+
+  // Close sidebar on mobile after route change
+  useEffect(() => {
+    if (isMobile) {
+      setCollapsed(true);
+    }
+  }, [location.pathname]);
+
+  // Responsive screen handling
   useEffect(() => {
     const handleResize = () => {
-      const width = window.innerWidth;
-      setIsMobile(width < 768);
-      if (width < 1024) {
-        setCollapsed(true);
-      } else {
-        setCollapsed(false);
-      }
+      const mobile = window.innerWidth < 1024;
+
+      setIsMobile(mobile);
+      setCollapsed(mobile);
     };
 
     window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+
+    return () => {
+      window.removeEventListener("resize", handleResize);
+    };
   }, []);
 
   return (
     <div className="h-screen flex bg-gray-50 overflow-hidden relative">
-      {/* SIDEBAR - Desktop par fixed, Mobile par overlay */}
+      {/* MOBILE HEADER */}
+      {isMobile && (
+        <header className="fixed top-0 left-0 right-0 h-16 bg-white border-b border-gray-200 shadow-sm z-30 flex items-center px-4">
+          <button
+            type="button"
+            onClick={() => setCollapsed(false)}
+            className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-gray-100 transition"
+            aria-label="Open sidebar"
+          >
+            <Menu size={24} />
+          </button>
+        </header>
+      )}
+
+      {/* SIDEBAR */}
       <div
-        className={`fixed inset-y-0 left-0 z-50 transform transition-transform duration-300 ease-in-out 
-        ${isMobile && !collapsed ? "translate-x-0" : isMobile ? "-translate-x-full" : "relative translate-x-0"}`}
+        className={`
+          fixed inset-y-0 left-0 z-50 h-full
+          transform transition-transform duration-300 ease-in-out
+          lg:relative lg:translate-x-0 lg:z-auto
+
+          ${
+            isMobile
+              ? collapsed
+                ? "-translate-x-full"
+                : "translate-x-0"
+              : "translate-x-0"
+          }
+        `}
       >
-        {/* 2nd code wala Sidebar props (collapsed, setCollapsed) */}
-        <AdminSidebar collapsed={collapsed} setCollapsed={setCollapsed} />
+        <AdminSidebar
+          collapsed={collapsed}
+          setCollapsed={setCollapsed}
+          isMobile={isMobile}
+        />
       </div>
 
-      {/* MOBILE OVERLAY - Jab sidebar khule toh baaki screen blur ho jaye */}
+      {/* MOBILE OVERLAY */}
       {isMobile && !collapsed && (
         <div
-          className="fixed inset-0 bg-black/50 z-40 backdrop-blur-sm"
+          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
           onClick={() => setCollapsed(true)}
         />
       )}
 
-      {/* MAIN CONTENT AREA */}
-      <div className="flex flex-col flex-1 min-w-0 h-full overflow-hidden">
-        {/* 2nd code wala Header props */}
-        {/* <Header
-          collapsed={collapsed}
-          setCollapsed={setCollapsed}
-        /> */}
-
-        <main className="flex-1 overflow-x-hidden overflow-y-auto">
-         
-          <div className="max-w-full mx-auto w-full overflow-hidden">
+      {/* MAIN CONTENT */}
+      <div
+        className={`
+          flex flex-col flex-1 min-w-0 h-full overflow-hidden
+          ${isMobile ? "pt-16" : ""}
+        `}
+      >
+        <main className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto">
+          <div className="max-w-full mx-auto w-full">
             <Outlet />
           </div>
         </main>
 
-        
-        <Footer />
+        <Footer className="!shrink-0 !m-0" />
       </div>
     </div>
   );
