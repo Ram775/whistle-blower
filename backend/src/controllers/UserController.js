@@ -15,11 +15,9 @@ import { sendSecurityAlertEmail } from "../utils/mailer.js";
 import {
   setAuthCookie,
   setRefreshCookie,
-  clearAuthCookies
+  clearAuthCookies,
 } from "../middlewares/cookieHelper.js";
 import { setOtpCookie, clearOtpCookie } from "../middlewares/cookieHelper.js";
-
-
 
 // ==============================
 // Helper: Password Compare (Laravel compatible)
@@ -152,7 +150,6 @@ export const loginSubmit = async (req, res) => {
   }
 };
 
-
 // ==============================
 // Admin Logout
 // ==============================
@@ -173,9 +170,6 @@ export const logout = async (req, res) => {
     });
   }
 };
-
-
-
 
 // ==============================
 // 2. Dashboard Stats
@@ -656,13 +650,26 @@ export const changeStatus = async (req, res) => {
   }
 };
 
+// ==============================
+// SEND RESET OTP
+// ==============================
 export const sendResetOtp = async (req, res) => {
   try {
-    const { email } = req.body;
+    const email = req.body.email?.trim().toLowerCase();
 
-    // Check if user exists (Admin ya Vigilance)
+    if (!email) {
+      return res.status(400).json({
+        status: false,
+        message: "Email address is required.",
+      });
+    }
+
     const email_exist = await User.findOne({
-      where: { email_id: email, status: "1", role_id: [1, 2] },
+      where: {
+        email_id: email,
+        status: "1",
+        role_id: [1, 2],
+      },
     });
 
     if (!email_exist) {
@@ -672,109 +679,152 @@ export const sendResetOtp = async (req, res) => {
       });
     }
 
-    // Generate OTP (6 digits)
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    // Generate cryptographically secure 6-digit OTP
+    const otp = crypto.randomInt(100000, 1000000).toString();
 
-    // Token me OTP aur Email store karo (5 min validity)
+    // Generate JWT OTP session
     const otpToken = jwt.sign(
-      { otp, email, purpose: "password_reset" },
+      {
+        otp,
+        email,
+        purpose: "password_reset",
+      },
       process.env.JWT_SECRET,
-      { expiresIn: process.env.JWT_OTP_EXPIRES_IN || "5m" },
+      {
+        expiresIn: "5m",
+      },
     );
 
-    // OTP Email bhejo
+    // Send OTP email
     await sendOtpMail(email, otp);
 
-    // ✅ OTP Token ko HttpOnly Cookie me set karo (5 min = 300 sec)
+    // Store OTP session in HttpOnly cookie
     setOtpCookie(res, otpToken, 300);
 
     return res.status(200).json({
       status: true,
-      message: "OTP sent to your email.",
-      // ⚠️ otp_token response me MAT bhejo, ye cookie me chala gaya hai
+      message: "OTP sent successfully to your registered email.",
     });
   } catch (error) {
     console.error("Send Reset OTP Error:", error);
-    return res
-      .status(500)
-      .json({ status: false, message: "Internal Server Error" });
+
+    return res.status(500).json({
+      status: false,
+      message: "Unable to send OTP. Please try again.",
+    });
   }
 };
 
+// ==============================
+// VERIFY RESET OTP
+// ==============================
 export const verifyResetOtp = async (req, res) => {
   try {
-    const { email, otp } = req.body;
+    const email = req.body.email?.trim().toLowerCase();
+    const otp = String(req.body.otp || "").trim();
 
-    const otp_token = req.cookies?.otp_token;
-    const security = getSecurityContext(req);
+    const otpToken = req.cookies?.otp_token;
 
-    if (!otp_token) {
+    if (!email || !otp) {
       return res.status(400).json({
         status: false,
-        message: "OTP session expired or invalid. Please request a new OTP.",
+        message: "Email and OTP are required.",
+      });
+    }
+
+    if (!otpToken) {
+      return res.status(400).json({
+        status: false,
+        message: "OTP session expired. Please request a new OTP.",
       });
     }
 
     let decoded;
+
     try {
-      decoded = jwt.verify(otp_token, process.env.JWT_SECRET);
-    } catch (e) {
+      decoded = jwt.verify(otpToken, process.env.JWT_SECRET);
+    } catch (error) {
       clearOtpCookie(res);
-      return res
-        .status(400)
-        .json({ status: false, message: "OTP expired or invalid." });
+
+      return res.status(400).json({
+        status: false,
+        message: "OTP expired. Please request a new OTP.",
+      });
     }
 
     if (decoded.purpose !== "password_reset" || decoded.email !== email) {
-      return res
-        .status(400)
-        .json({ status: false, message: "Invalid verification request." });
+      return res.status(400).json({
+        status: false,
+        message: "Invalid OTP verification session.",
+      });
     }
 
     if (decoded.otp !== otp) {
-      return res.status(400).json({ status: false, message: "Invalid OTP." });
+      return res.status(400).json({
+        status: false,
+        message: "Invalid OTP. Please enter the correct OTP.",
+      });
     }
 
+    const user = await User.findOne({
+      where: {
+        email_id: email,
+        status: "1",
+        role_id: [1, 2],
+      },
+    });
+
+    if (!user) {
+      clearOtpCookie(res);
+
+      return res.status(404).json({
+        status: false,
+        message: "User account not found.",
+      });
+    }
+
+    // Generate secure reset token only after OTP verification
     const resetToken = crypto.randomBytes(32).toString("hex");
 
     await PasswordReset.create({
-      email: email,
+      email,
       token: resetToken,
       created_at: new Date(),
     });
 
-    await User.update(
-      { remember_token: resetToken },
-      { where: { email_id: email } },
-    );
+    await user.update({
+      remember_token: resetToken,
+    });
 
     const resetLink = `${process.env.FRONTEND_URL}/admin/reset-password/${resetToken}`;
+
     await sendResetLinkEmail(email, resetLink);
 
-    const user = await User.findOne({ where: { email_id: email } });
-    if (user) {
-      await sendSecurityAlertEmail(email, {
-        type: "PASSWORD_RESET",
-        name: user.first_name || "User",
-        ip: security.ip,
-        userAgent: security.userAgent,
-        timestamp: security.timestamp,
-        extraMessage:
-          "A password reset link has been sent to your email. Click the link in the other email to reset your password.",
-      });
-    }
+    const security = getSecurityContext(req);
 
-    // ✅ OTP verify hone ke baad cookie clear kar do (Kaam ho gaya)
+    await sendSecurityAlertEmail(email, {
+      type: "PASSWORD_RESET",
+      name: user.first_name || "User",
+      ip: security.ip,
+      userAgent: security.userAgent,
+      timestamp: security.timestamp,
+      extraMessage:
+        "A password reset link has been sent to your registered email.",
+    });
+
+    // OTP session consumed
     clearOtpCookie(res);
 
     return res.status(200).json({
       status: true,
-      message: "Password reset link sent to your email.",
+      message: "OTP verified successfully. Reset link sent to your email.",
     });
   } catch (error) {
     console.error("Verify Reset OTP Error:", error);
-    return res
-      .status(500)
-      .json({ status: false, message: "Internal Server Error" });
+
+    return res.status(500).json({
+      status: false,
+      message: "OTP verification failed. Please try again.",
+    });
   }
 };

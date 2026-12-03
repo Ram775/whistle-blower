@@ -2,7 +2,13 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { Mail, ArrowLeft, KeyRound, ArrowRight } from "lucide-react";
+import {
+  Mail,
+  ArrowLeft,
+  KeyRound,
+  ArrowRight,
+} from "lucide-react";
+
 import api from "../../api/axios";
 import { notify } from "../../utils/notify";
 
@@ -10,11 +16,12 @@ const ForgotPassword = () => {
   const navigate = useNavigate();
 
   const [step, setStep] = useState(1);
+
   const [formData, setFormData] = useState({
     email: "",
     otp: "",
   });
-  const [otpToken, setOtpToken] = useState("");
+
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
   const [resendTimer, setResendTimer] = useState(0);
@@ -24,7 +31,9 @@ const ForgotPassword = () => {
 
   const { email, otp } = formData;
 
-  // Cleanup timer on unmount
+  // ==========================================
+  // CLEANUP TIMER
+  // ==========================================
   useEffect(() => {
     return () => {
       if (timerRef.current) {
@@ -34,10 +43,12 @@ const ForgotPassword = () => {
     };
   }, []);
 
-  // VALIDATION HELPERS
+  // ==========================================
+  // VALIDATION
+  // ==========================================
   const validateField = (name, value) => {
     let error = "";
-    const trimmed = value.trim();
+    const trimmed = String(value || "").trim();
 
     if (name === "email") {
       if (!trimmed) {
@@ -68,11 +79,17 @@ const ForgotPassword = () => {
     const newErrors = {};
 
     if (step === 1) {
-      const error = validateField("email", email);
-      if (error) newErrors.email = error;
+      const emailError = validateField("email", email);
+
+      if (emailError) {
+        newErrors.email = emailError;
+      }
     } else {
-      const error = validateField("otp", otp);
-      if (error) newErrors.otp = error;
+      const otpError = validateField("otp", otp);
+
+      if (otpError) {
+        newErrors.otp = otpError;
+      }
     }
 
     setErrors(newErrors);
@@ -80,7 +97,9 @@ const ForgotPassword = () => {
     return Object.keys(newErrors).length === 0;
   };
 
-  // HANDLE CHANGE
+  // ==========================================
+  // HANDLE INPUT CHANGE
+  // ==========================================
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -90,25 +109,28 @@ const ForgotPassword = () => {
       finalValue = value.replace(/\D/g, "").slice(0, 6);
     }
 
-    if (name === "email" && finalValue !== email) {
-      setOtpToken("");
-      setStep(1);
+    if (name === "email") {
+      finalValue = value;
 
-      setFormData((prev) => ({
-        ...prev,
-        email: finalValue,
-        otp: "",
-      }));
+      if (finalValue !== email) {
+        setStep(1);
 
-      setErrors({});
+        setFormData((prev) => ({
+          ...prev,
+          email: finalValue,
+          otp: "",
+        }));
 
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-        timerRef.current = null;
+        setErrors({});
+
+        if (timerRef.current) {
+          clearInterval(timerRef.current);
+          timerRef.current = null;
+        }
+
+        setResendTimer(0);
+        return;
       }
-
-      setResendTimer(0);
-      return;
     }
 
     setFormData((prev) => ({
@@ -124,10 +146,13 @@ const ForgotPassword = () => {
     }
   };
 
+  // ==========================================
   // RESEND TIMER
+  // ==========================================
   const startResendTimer = useCallback(() => {
     if (timerRef.current) {
       clearInterval(timerRef.current);
+      timerRef.current = null;
     }
 
     setResendTimer(30);
@@ -135,8 +160,11 @@ const ForgotPassword = () => {
     timerRef.current = setInterval(() => {
       setResendTimer((prev) => {
         if (prev <= 1) {
-          clearInterval(timerRef.current);
-          timerRef.current = null;
+          if (timerRef.current) {
+            clearInterval(timerRef.current);
+            timerRef.current = null;
+          }
+
           return 0;
         }
 
@@ -145,9 +173,13 @@ const ForgotPassword = () => {
     }, 1000);
   }, []);
 
+  // ==========================================
   // REQUEST LOCK
+  // ==========================================
   const startRequest = () => {
-    if (requestRef.current) return false;
+    if (requestRef.current) {
+      return false;
+    }
 
     requestRef.current = true;
     setLoading(true);
@@ -160,7 +192,9 @@ const ForgotPassword = () => {
     setLoading(false);
   };
 
+  // ==========================================
   // STEP 1: SEND OTP
+  // ==========================================
   const handleSendOtp = async (e) => {
     e.preventDefault();
 
@@ -171,13 +205,14 @@ const ForgotPassword = () => {
       const response = await api.post(
         "/users/forgot-password/send-otp",
         {
-          email: email.trim(),
+          email: email.trim().toLowerCase(),
+        },
+        {
+          withCredentials: true,
         }
       );
 
       if (response?.data?.status) {
-        setOtpToken(response.data.otp_token);
-
         setFormData((prev) => ({
           ...prev,
           otp: "",
@@ -185,65 +220,79 @@ const ForgotPassword = () => {
 
         setErrors({});
         setStep(2);
+
         startResendTimer();
 
-        notify.success("OTP sent to your email!");
+        notify.success(
+          response.data.message || "OTP sent to your email."
+        );
       } else {
         notify.error(
           response?.data?.message || "Unable to send OTP."
         );
       }
     } catch (error) {
+      console.error("Send OTP Error:", error);
+
       notify.error(
         error.response?.data?.message ||
-          error.message ||
-          "Unable to send OTP. Please check your connection and try again."
+          "Unable to send OTP. Please try again."
       );
     } finally {
       endRequest();
     }
   };
 
+  // ==========================================
   // STEP 2: VERIFY OTP
+  // ==========================================
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
 
     if (!validateForm()) return;
-
-    if (!otpToken) {
-      notify.error("OTP session expired. Please request a new OTP.");
-      setStep(1);
-      return;
-    }
-
     if (!startRequest()) return;
 
     try {
       const response = await api.post(
         "/users/forgot-password/verify-otp",
         {
-          email: email.trim(),
-          otp,
-          otp_token: otpToken,
+          email: email.trim().toLowerCase(),
+          otp: otp.trim(),
+        },
+        {
+          withCredentials: true,
         }
       );
 
       if (response?.data?.status) {
         notify.success(
-          "OTP verified! Reset link sent to your email."
+          response.data.message ||
+            "OTP verified! Reset link sent to your email."
         );
 
-        setOtpToken("");
-        navigate("/admin/login", { replace: true });
+        // Clear local OTP data
+        setFormData((prev) => ({
+          ...prev,
+          otp: "",
+        }));
+
+        setErrors({});
+
+        // Backend clears the OTP cookie after successful verification.
+        // Reset link is sent to the registered email.
+        navigate("/admin/login", {
+          replace: true,
+        });
       } else {
         notify.error(
           response?.data?.message || "OTP verification failed."
         );
       }
     } catch (error) {
+      console.error("Verify OTP Error:", error);
+
       notify.error(
         error.response?.data?.message ||
-          error.message ||
           "OTP verification failed. Please try again."
       );
     } finally {
@@ -251,7 +300,9 @@ const ForgotPassword = () => {
     }
   };
 
+  // ==========================================
   // RESEND OTP
+  // ==========================================
   const handleResendOtp = async () => {
     if (resendTimer > 0 || loading) return;
     if (!startRequest()) return;
@@ -260,31 +311,36 @@ const ForgotPassword = () => {
       const response = await api.post(
         "/users/forgot-password/send-otp",
         {
-          email: email.trim(),
+          email: email.trim().toLowerCase(),
+        },
+        {
+          withCredentials: true,
         }
       );
 
       if (response?.data?.status) {
-        setOtpToken(response.data.otp_token);
-
         setFormData((prev) => ({
           ...prev,
           otp: "",
         }));
 
         setErrors({});
+
         startResendTimer();
 
-        notify.success("OTP sent to your email.");
+        notify.success(
+          response.data.message || "New OTP sent to your email."
+        );
       } else {
         notify.error(
           response?.data?.message || "Failed to resend OTP."
         );
       }
     } catch (error) {
+      console.error("Resend OTP Error:", error);
+
       notify.error(
         error.response?.data?.message ||
-          error.message ||
           "Unable to resend OTP. Please try again."
       );
     } finally {
@@ -292,10 +348,11 @@ const ForgotPassword = () => {
     }
   };
 
+  // ==========================================
   // CHANGE EMAIL
+  // ==========================================
   const handleChangeEmail = () => {
     setStep(1);
-    setOtpToken("");
 
     setFormData((prev) => ({
       ...prev,
@@ -392,17 +449,14 @@ const ForgotPassword = () => {
               {/* HEADER */}
               <div className="mb-6 sm:mb-8 md:mb-9">
                 <div className="flex items-center gap-3 mb-3">
-                  <div className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-[#eaf1fc] text-[#0754a0]">
+                  <div
+                    className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-[#eaf1fc] text-[#0754a0]"
+                    aria-hidden="true"
+                  >
                     {step === 1 ? (
-                      <Mail
-                        className="w-5 h-5"
-                        aria-hidden="true"
-                      />
+                      <Mail className="w-5 h-5" />
                     ) : (
-                      <KeyRound
-                        className="w-5 h-5"
-                        aria-hidden="true"
-                      />
+                      <KeyRound className="w-5 h-5" />
                     )}
                   </div>
 
@@ -486,7 +540,7 @@ const ForgotPassword = () => {
                         aria-describedby={
                           errors.email ? "email-error" : undefined
                         }
-                        className={`w-full h-11 sm:h-12 pl-10 pr-3 sm:pr-4 bg-[#eaf1fc] border rounded-lg text-sm sm:text-base text-gray-900 placeholder:text-[#52627a] outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100 transition ${
+                        className={`w-full min-h-[44px] h-11 sm:h-12 pl-10 pr-3 sm:pr-4 bg-[#eaf1fc] border rounded-lg text-sm sm:text-base text-gray-900 placeholder:text-[#52627a] outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100 transition ${
                           errors.email
                             ? "border-red-700 focus:border-red-700 focus:ring-red-100"
                             : "border-gray-400"
@@ -576,7 +630,7 @@ const ForgotPassword = () => {
                         aria-describedby={
                           errors.otp ? "otp-error" : undefined
                         }
-                        className={`w-full h-11 sm:h-12 pl-10 pr-3 sm:pr-4 bg-[#eaf1fc] border rounded-lg text-sm sm:text-base text-gray-900 placeholder:text-[#52627a] outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100 transition tracking-[0.4em] font-semibold ${
+                        className={`w-full min-h-[44px] h-11 sm:h-12 pl-10 pr-3 sm:pr-4 bg-[#eaf1fc] border rounded-lg text-sm sm:text-base text-gray-900 placeholder:text-[#52627a] outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100 transition tracking-[0.4em] font-semibold ${
                           errors.otp
                             ? "border-red-700 focus:border-red-700 focus:ring-red-100"
                             : "border-gray-400"
@@ -599,7 +653,7 @@ const ForgotPassword = () => {
                         type="button"
                         onClick={handleChangeEmail}
                         disabled={loading}
-                        className="min-h-[44px] text-xs sm:text-sm text-[#0754a0] font-semibold hover:text-[#003b78] hover:underline disabled:opacity-60"
+                        className="min-h-[44px] px-1 text-xs sm:text-sm text-[#0754a0] font-semibold hover:text-[#003b78] hover:underline disabled:opacity-60"
                       >
                         Change Email?
                       </button>
@@ -608,7 +662,7 @@ const ForgotPassword = () => {
                         type="button"
                         onClick={handleResendOtp}
                         disabled={resendTimer > 0 || loading}
-                        className="min-h-[44px] text-xs sm:text-sm font-semibold disabled:text-gray-600 disabled:cursor-not-allowed text-[#0754a0] hover:text-[#003b78] hover:underline"
+                        className="min-h-[44px] px-1 text-xs sm:text-sm font-semibold disabled:text-gray-600 disabled:cursor-not-allowed text-[#0754a0] hover:text-[#003b78] hover:underline"
                       >
                         {resendTimer > 0
                           ? `Resend in ${resendTimer}s`
@@ -647,7 +701,7 @@ const ForgotPassword = () => {
               <div className="text-center mt-6 sm:mt-7 text-xs sm:text-sm text-gray-700">
                 <Link
                   to="/admin/login"
-                  className="min-h-[44px] inline-flex items-center justify-center text-[#0754a0] font-semibold hover:text-[#003b78] hover:underline"
+                  className="min-h-[44px] px-2 inline-flex items-center justify-center text-[#0754a0] font-semibold hover:text-[#003b78] hover:underline"
                 >
                   <ArrowLeft
                     className="w-4 h-4 mr-1"
