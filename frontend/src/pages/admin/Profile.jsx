@@ -4,17 +4,18 @@ import { authService } from "../../services/authService";
 import { useAuth } from "../../context/AuthContext";
 import { notify } from "../../utils/notify";
 
+const initialProfileData = {
+  first_Name: "",
+  last_Name: "",
+  email_id: "",
+  mobile_no: "",
+};
+
 const Profile = () => {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
 
   const [loading, setLoading] = useState(false);
-
-  const [profileData, setProfileData] = useState({
-    first_Name: "",
-    last_Name: "",
-    email_id: "",
-    mobile_no: "",
-  });
+  const [profileData, setProfileData] = useState(initialProfileData);
 
   useEffect(() => {
     if (user) {
@@ -30,24 +31,63 @@ const Profile = () => {
   const handleChange = (e) => {
     const { name, value } = e.target;
 
+    const updatedValue =
+      name === "mobile_no" ? value.replace(/\D/g, "").slice(0, 10) : value;
+
     setProfileData((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: updatedValue,
     }));
   };
 
   const handleProfileUpdate = async (e) => {
     e.preventDefault();
+
+    if (loading) return;
+
+    const payload = {
+      ...profileData,
+      first_Name: profileData.first_Name.trim(),
+      last_Name: profileData.last_Name.trim(),
+      email_id: profileData.email_id.trim(),
+      mobile_no: profileData.mobile_no.trim(),
+    };
+
+    if (!payload.first_Name || !payload.email_id) {
+      notify.error("Please fill all mandatory fields.");
+      return;
+    }
+
+    if (payload.mobile_no && payload.mobile_no.length !== 10) {
+      notify.error("Please enter a valid 10-digit mobile number.");
+      return;
+    }
+
     setLoading(true);
 
     try {
-      const response = await authService.updateProfile(profileData);
+      const response = await authService.updateProfile(payload);
 
-      if (response.status) {
-        notify.success("Profile updated successfully!");
+      if (response?.status) {
+        const updatedUser = {
+          ...user,
+          first_name: payload.first_Name,
+          last_name: payload.last_Name,
+          email_id: payload.email_id,
+          mobile_no: payload.mobile_no,
+        };
+
+        // Update AuthContext if the context provides this function.
+        updateUser?.(updatedUser);
+
+        notify.success(response.message || "Profile updated successfully!");
+      } else {
+        notify.error(response?.message || "Failed to update profile.");
       }
     } catch (error) {
-      notify.error(error.response?.data?.message || "Failed to update profile");
+      notify.error(
+        error.response?.data?.message || "Failed to update profile.",
+      );
     } finally {
       setLoading(false);
     }
@@ -59,7 +99,6 @@ const Profile = () => {
   return (
     <div className="min-h-screen bg-gray-50 py-8 px-4">
       <div className="max-w-4xl mx-auto">
-        {/* Card */}
         <div className="bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden">
           {/* Header */}
           <div className="px-6 py-5 border-b border-gray-200 flex items-center gap-3">
@@ -71,6 +110,7 @@ const Profile = () => {
               <h2 className="text-lg font-bold text-gray-800">
                 Update Profile
               </h2>
+
               <p className="text-sm text-gray-500 mt-0.5">
                 Update your personal information.
               </p>
@@ -93,6 +133,7 @@ const Profile = () => {
                   onChange={handleChange}
                   placeholder="Enter first name"
                   className={inputClass}
+                  autoComplete="given-name"
                   required
                 />
               </div>
@@ -109,6 +150,7 @@ const Profile = () => {
                   onChange={handleChange}
                   placeholder="Enter last name"
                   className={inputClass}
+                  autoComplete="family-name"
                 />
               </div>
             </div>
@@ -126,6 +168,7 @@ const Profile = () => {
                 onChange={handleChange}
                 placeholder="Enter email address"
                 className={inputClass}
+                autoComplete="email"
                 required
               />
             </div>
@@ -147,6 +190,8 @@ const Profile = () => {
                   value={profileData.mobile_no}
                   onChange={handleChange}
                   maxLength={10}
+                  inputMode="numeric"
+                  autoComplete="tel-national"
                   placeholder="Enter 10-digit mobile number"
                   className="flex-1 min-w-0 border border-gray-300 px-3 py-2.5 rounded-r-md text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400 transition"
                 />

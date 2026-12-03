@@ -1,18 +1,13 @@
-
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Form, Input } from "antd";
-import {
-  CheckCircle2,
-  Circle,
-  CircleAlert,
-  ShieldCheck,
-} from "lucide-react";
+import { CheckCircle2, Circle, ShieldCheck } from "lucide-react";
 
 import { authService } from "../../services/authService";
 import { notify } from "../../utils/notify";
 
 const ChangePassword = () => {
   const [form] = Form.useForm();
+
   const [loading, setLoading] = useState(false);
 
   const [checks, setChecks] = useState({
@@ -22,20 +17,32 @@ const ChangePassword = () => {
     special: false,
   });
 
-  const newPasswordValue = Form.useWatch("new_password", form);
+  const newPasswordValue = Form.useWatch("new_password", form) || "";
 
   useEffect(() => {
-    const pass = newPasswordValue || "";
-
     setChecks({
-      length: pass.length >= 8,
-      uppercase: /[A-Z]/.test(pass),
-      number: /[0-9]/.test(pass),
-      special: /[@#$&]/.test(pass),
+      length: newPasswordValue.length >= 8,
+      uppercase: /[A-Z]/.test(newPasswordValue),
+      number: /[0-9]/.test(newPasswordValue),
+      special: /[@#$&]/.test(newPasswordValue),
     });
   }, [newPasswordValue]);
 
-  // Character restriction
+  /* ---------- PASSWORD VALIDATION ---------- */
+
+  const isPasswordValid = (password) => {
+    return (
+      password.length >= 8 &&
+      password.length <= 30 &&
+      /^[A-Za-z0-9@#$&]+$/.test(password) &&
+      /[A-Z]/.test(password) &&
+      /[0-9]/.test(password) &&
+      /[@#$&]/.test(password)
+    );
+  };
+
+  /* ---------- CHARACTER RESTRICTION ---------- */
+
   const handleKeyPress = (e) => {
     const allowedRegex = /^[A-Za-z0-9@#$&]$/;
 
@@ -45,16 +52,30 @@ const ChangePassword = () => {
     }
   };
 
-  // Prevent copy/paste
+  /* ---------- PREVENT COPY / PASTE ---------- */
+
   const handlePaste = (e) => {
     e.preventDefault();
     notify.error("Copy/Paste is not allowed");
   };
 
-  // API Integration
+  /* ---------- FORM SUBMISSION ---------- */
+
   const onFinish = async (values) => {
-    if (!Object.values(checks).every(Boolean)) {
+    if (loading) return;
+
+    if (!isPasswordValid(values.new_password)) {
       notify.error("Please fulfill all password requirements!");
+      return;
+    }
+
+    if (values.new_password !== values.confirm_new_password) {
+      notify.error("The two passwords do not match!");
+      return;
+    }
+
+    if (values.old_password === values.new_password) {
+      notify.error("New password must be different from current password.");
       return;
     }
 
@@ -69,18 +90,33 @@ const ChangePassword = () => {
 
       const response = await authService.changePassword(payload);
 
-      if (response.status) {
+      if (response?.status) {
         notify.success("Password updated successfully!");
         form.resetFields();
+      } else {
+        notify.error(response?.message || "Failed to change password");
       }
     } catch (error) {
       notify.error(
-        error.response?.data?.message || "Failed to change password"
+        error.response?.data?.message || "Failed to change password",
       );
     } finally {
       setLoading(false);
     }
   };
+
+  /* ---------- CLEAR FORM ---------- */
+
+  const handleClear = () => {
+    form.resetFields();
+    form.setFieldsValue({
+      old_password: "",
+      new_password: "",
+      confirm_new_password: "",
+    });
+  };
+
+  /* ---------- VALIDATION ITEM ---------- */
 
   const ValidationItem = ({ label, isMet }) => (
     <div
@@ -94,23 +130,21 @@ const ChangePassword = () => {
         <Circle size={14} className="shrink-0 opacity-50" />
       )}
 
-      <span className={isMet ? "font-semibold" : "font-normal"}>
-        {label}
-      </span>
+      <span className={isMet ? "font-semibold" : "font-normal"}>{label}</span>
     </div>
   );
 
   const inputClass =
     "w-full border border-gray-300 px-3 py-2.5 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400 transition";
 
+  const completedChecks = Object.values(checks).filter(Boolean).length;
+
   return (
     <div className="min-h-screen bg-gray-50 py-8 px-4">
       <div className="max-w-4xl mx-auto">
-
-        {/* Card */}
+        {/* CARD */}
         <div className="bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden">
-
-          {/* Header */}
+          {/* HEADER */}
           <div className="px-6 py-5 border-b border-gray-200 flex items-center gap-3">
             <div className="w-11 h-11 rounded-full bg-orange-50 text-orange-600 flex items-center justify-center">
               <ShieldCheck size={23} />
@@ -120,13 +154,14 @@ const ChangePassword = () => {
               <h2 className="text-lg font-bold text-gray-800">
                 Change Password
               </h2>
+
               <p className="text-sm text-gray-500 mt-0.5">
                 Update your account password securely.
               </p>
             </div>
           </div>
 
-          {/* Form */}
+          {/* FORM */}
           <div className="p-6">
             <Form
               form={form}
@@ -135,13 +170,11 @@ const ChangePassword = () => {
               requiredMark={false}
               autoComplete="off"
             >
-
-              {/* Old Password */}
+              {/* CURRENT PASSWORD */}
               <Form.Item
                 label={
                   <span className="block text-sm font-semibold text-gray-700">
-                    Current Password{" "}
-                    <span className="text-red-600">*</span>
+                    Current Password <span className="text-red-600">*</span>
                   </span>
                 }
                 name="old_password"
@@ -150,23 +183,26 @@ const ChangePassword = () => {
                     required: true,
                     message: "Current password is required",
                   },
+                  {
+                    max: 128,
+                    message: "Current password is too long",
+                  },
                 ]}
               >
                 <Input.Password
                   placeholder="Enter your current password"
-                  maxLength={30}
+                  maxLength={128}
                   autoComplete="current-password"
                   className={inputClass}
                 />
               </Form.Item>
 
-              {/* New Password */}
+              {/* NEW PASSWORD */}
               <div className="border-t border-gray-200 pt-5">
                 <Form.Item
                   label={
                     <span className="block text-sm font-semibold text-gray-700">
-                      New Password{" "}
-                      <span className="text-red-600">*</span>
+                      New Password <span className="text-red-600">*</span>
                     </span>
                   }
                   name="new_password"
@@ -176,9 +212,21 @@ const ChangePassword = () => {
                       message: "New password is required",
                     },
                     {
-                      pattern: /^[A-Za-z0-9@#$&]{8,30}$/,
-                      message:
-                        "Password must be 8-30 characters using letters, numbers and @ # $ &",
+                      validator: (_, value) => {
+                        if (!value) {
+                          return Promise.resolve();
+                        }
+
+                        if (!isPasswordValid(value)) {
+                          return Promise.reject(
+                            new Error(
+                              "Password must be 8-30 characters with uppercase, number and special character (@#$&).",
+                            ),
+                          );
+                        }
+
+                        return Promise.resolve();
+                      },
                     },
                   ]}
                 >
@@ -195,18 +243,18 @@ const ChangePassword = () => {
                 </Form.Item>
 
                 <p className="text-xs text-gray-500 -mt-4 mb-5">
-                  Use at least 8 characters with uppercase letters, numbers
-                  and special characters.
+                  Use 8-30 characters with uppercase letters, numbers and
+                  special characters.
                 </p>
 
-                {/* Password Requirements */}
+                {/* PASSWORD REQUIREMENTS */}
                 {newPasswordValue && (
                   <div className="mb-6 p-4 bg-gray-50 rounded-md border border-gray-200">
                     <p className="text-sm font-semibold text-gray-700 mb-3">
                       Password Requirements
                     </p>
 
-                    <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
                       <ValidationItem
                         label="8+ Characters"
                         isMet={checks.length}
@@ -231,9 +279,9 @@ const ChangePassword = () => {
                     <div className="mt-4 h-1.5 w-full bg-gray-200 rounded-full overflow-hidden">
                       <div
                         className={`h-full transition-all duration-300 ${
-                          Object.values(checks).every(Boolean)
+                          completedChecks === 4
                             ? "bg-green-500 w-full"
-                            : Object.values(checks).filter(Boolean).length >= 2
+                            : completedChecks >= 2
                               ? "bg-amber-400 w-1/2"
                               : "bg-red-400 w-1/4"
                         }`}
@@ -243,12 +291,11 @@ const ChangePassword = () => {
                 )}
               </div>
 
-              {/* Confirm Password */}
+              {/* CONFIRM PASSWORD */}
               <Form.Item
                 label={
                   <span className="block text-sm font-semibold text-gray-700">
-                    Confirm New Password{" "}
-                    <span className="text-red-600">*</span>
+                    Confirm New Password <span className="text-red-600">*</span>
                   </span>
                 }
                 name="confirm_new_password"
@@ -259,20 +306,17 @@ const ChangePassword = () => {
                     message: "Please confirm your password",
                   },
                   {
-                    pattern: /^[A-Za-z0-9@#$&]{8,30}$/,
-                    message: "Please enter a valid password",
+                    max: 30,
+                    message: "Password cannot exceed 30 characters",
                   },
                   ({ getFieldValue }) => ({
                     validator(_, value) {
-                      if (
-                        !value ||
-                        getFieldValue("new_password") === value
-                      ) {
+                      if (!value || getFieldValue("new_password") === value) {
                         return Promise.resolve();
                       }
 
                       return Promise.reject(
-                        new Error("The two passwords do not match!")
+                        new Error("The two passwords do not match!"),
                       );
                     },
                   }),
@@ -290,9 +334,8 @@ const ChangePassword = () => {
                 />
               </Form.Item>
 
-              {/* Footer */}
+              {/* FOOTER */}
               <div className="border-t border-gray-200 pt-5 flex flex-col sm:flex-row items-center justify-between gap-3">
-
                 <p className="text-xs text-gray-500">
                   <span className="text-red-600">*</span> Mandatory fields
                 </p>
@@ -300,8 +343,9 @@ const ChangePassword = () => {
                 <div className="flex gap-3 w-full sm:w-auto">
                   <button
                     type="button"
-                    onClick={() => form.resetFields()}
-                    className="flex-1 sm:flex-none px-5 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition"
+                    onClick={handleClear}
+                    disabled={loading}
+                    className="flex-1 sm:flex-none px-5 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition disabled:opacity-50"
                   >
                     Clear
                   </button>
@@ -319,7 +363,6 @@ const ChangePassword = () => {
                   </button>
                 </div>
               </div>
-
             </Form>
           </div>
         </div>

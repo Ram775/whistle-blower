@@ -10,15 +10,16 @@ import {
   EyeOff,
   AlertTriangle,
   ArrowRight,
-  UserCheck,
 } from "lucide-react";
 import { notify } from "../../utils/notify";
 
+const initialFormData = {
+  email: "",
+  password: "",
+};
+
 const Login = () => {
-  const [formData, setFormData] = useState({
-    email: "",
-    password: "",
-  });
+  const [formData, setFormData] = useState(initialFormData);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [attemptsLeft, setAttemptsLeft] = useState(null);
@@ -28,16 +29,19 @@ const Login = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
 
-  /* ---------- VALIDATION HELPERS ---------- */
+  /* ---------- VALIDATION ---------- */
+
   const validateField = (name, value) => {
     let error = "";
-    const trimmed = value.trim();
 
     if (name === "email") {
+      const trimmed = value.trim();
+
       if (!trimmed) {
         error = "Email Address is required.";
       } else {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
         if (!emailRegex.test(trimmed)) {
           error = "Please enter a valid email address.";
         } else if (trimmed.length > 254) {
@@ -63,35 +67,56 @@ const Login = () => {
     const newErrors = {};
 
     Object.keys(formData).forEach((key) => {
-      const err = validateField(key, formData[key]);
-      if (err) newErrors[key] = err;
+      const error = validateField(key, formData[key]);
+
+      if (error) {
+        newErrors[key] = error;
+      }
     });
 
     setErrors(newErrors);
+
     return Object.keys(newErrors).length === 0;
   };
 
   /* ---------- HANDLE CHANGE ---------- */
+
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
 
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: "" }));
-    }
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+
+    setErrors((prev) => ({
+      ...prev,
+      [name]: "",
+    }));
+  };
+
+  /* ---------- HANDLE BLUR ---------- */
+
+  const handleBlur = (e) => {
+    const { name, value } = e.target;
+    const error = validateField(name, value);
+
+    setErrors((prev) => ({
+      ...prev,
+      [name]: error,
+    }));
   };
 
   /* ---------- SUBMIT ---------- */
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // ✅ Double click rokne ke liye
     if (loading || isBlocked) return;
 
     if (!validateForm()) return;
 
     setLoading(true);
-    setAttemptsLeft(null);
 
     try {
       const response = await authService.adminLogin({
@@ -99,12 +124,17 @@ const Login = () => {
         password: formData.password,
       });
 
-      if (response.status) {
-      login(response.user);
+      if (response?.status && response?.user) {
+        login(response.user);
+
+        setAttemptsLeft(null);
+        setErrors({});
+
         notify.success("Login Successful! Welcome back.");
-        navigate("/admin/dashboard");
+
+        navigate("/admin/dashboard", { replace: true });
       } else {
-        notify.error(response.message || "Login failed.");
+        notify.error(response?.message || "Login failed.");
       }
     } catch (err) {
       const data = err.response?.data;
@@ -112,21 +142,28 @@ const Login = () => {
       // IP Blocked
       if (data?.blocked) {
         setIsBlocked(true);
+        setAttemptsLeft(0);
+
         notify.error(
           data.message ||
             "Your IP has been blocked. Try again after 15 minutes.",
         );
       }
-      // Attempts Remaining
-      else if (data?.attempts_remaining !== undefined) {
-        setAttemptsLeft(data.attempts_remaining);
-        notify.error(data.message || "Invalid Credentials.");
 
-        if (data.attempts_remaining === 0) {
+      // Remaining Attempts
+      else if (data?.attempts_remaining !== undefined) {
+        const remaining = Number(data.attempts_remaining);
+
+        setAttemptsLeft(remaining);
+
+        if (remaining <= 0) {
           setIsBlocked(true);
         }
+
+        notify.error(data.message || "Invalid Credentials.");
       }
-      // Other errors
+
+      // Other Errors
       else {
         notify.error(data?.message || "Invalid Credentials. Please check.");
       }
@@ -156,8 +193,8 @@ const Login = () => {
             </h2>
 
             <div className="flex items-center gap-2 mt-5 sm:mt-6 mb-5">
-              <div className="w-12 h-1 bg-[#162f6a] rounded-full"></div>
-              <div className="w-6 h-1 bg-yellow-400 rounded-full"></div>
+              <div className="w-12 h-1 bg-[#162f6a] rounded-full" />
+              <div className="w-6 h-1 bg-yellow-400 rounded-full" />
             </div>
 
             <p className="text-sm sm:text-base md:text-lg leading-7 sm:leading-8 max-w-xs sm:max-w-sm text-gray-600 px-2">
@@ -192,10 +229,11 @@ const Login = () => {
               </p>
             </div>
 
-            {/* ⚠️ Warning: Attempts Left */}
-            {attemptsLeft !== null && attemptsLeft > 0 && (
+            {/* ATTEMPTS WARNING */}
+            {attemptsLeft !== null && attemptsLeft > 0 && !isBlocked && (
               <div className="bg-amber-50 border-l-4 border-amber-500 text-amber-900 p-3.5 rounded-r-lg mb-4 sm:mb-5 text-xs sm:text-sm flex items-start gap-3">
                 <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+
                 <p className="leading-relaxed">
                   <span className="font-semibold">Security Warning:</span> Only{" "}
                   <span className="font-bold underline">{attemptsLeft}</span>{" "}
@@ -205,10 +243,11 @@ const Login = () => {
               </div>
             )}
 
-            {/* 🚨 Error: IP Blocked */}
+            {/* IP BLOCKED */}
             {isBlocked && (
               <div className="bg-red-50 border-l-4 border-red-500 text-red-900 p-3.5 rounded-r-lg mb-4 sm:mb-5 text-xs sm:text-sm flex items-start gap-3">
                 <ShieldAlert className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+
                 <p className="leading-relaxed">
                   <span className="font-semibold">
                     Access Temporarily Blocked:
@@ -219,7 +258,7 @@ const Login = () => {
             )}
 
             {/* LOGIN FORM */}
-            <form onSubmit={handleSubmit}>
+            <form onSubmit={handleSubmit} noValidate>
               {/* EMAIL */}
               <div className="mb-4 sm:mb-5">
                 <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
@@ -228,23 +267,21 @@ const Login = () => {
 
                 <div className="relative">
                   <Mail className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+
                   <input
                     type="email"
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
-                    onBlur={(e) => {
-                      const err = validateField("email", e.target.value);
-                      if (err) setErrors((prev) => ({ ...prev, email: err }));
-                    }}
+                    onBlur={handleBlur}
                     placeholder="admin@gicre.in"
-                    disabled={isBlocked}
+                    disabled={isBlocked || loading}
+                    autoComplete="username"
                     className={`w-full h-11 sm:h-12 pl-10 pr-3 sm:pr-4 bg-[#eaf1fc] border rounded-lg text-sm sm:text-base text-gray-800 placeholder:text-gray-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition disabled:opacity-60 disabled:cursor-not-allowed ${
                       errors.email
                         ? "border-red-400 focus:border-red-500 focus:ring-red-100"
                         : "border-gray-200"
                     }`}
-                    required
                   />
                 </div>
 
@@ -259,6 +296,7 @@ const Login = () => {
                   <label className="block text-xs sm:text-sm font-medium text-gray-700">
                     Password <span className="text-red-500">*</span>
                   </label>
+
                   <Link
                     to="/admin/forgot-password"
                     className="text-xs font-medium text-blue-700 hover:text-blue-900 hover:underline transition-colors"
@@ -269,29 +307,27 @@ const Login = () => {
 
                 <div className="relative">
                   <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+
                   <input
                     type={showPassword ? "text" : "password"}
                     name="password"
                     value={formData.password}
                     onChange={handleChange}
-                    onBlur={(e) => {
-                      const err = validateField("password", e.target.value);
-                      if (err)
-                        setErrors((prev) => ({ ...prev, password: err }));
-                    }}
+                    onBlur={handleBlur}
                     placeholder="••••••••"
-                    disabled={isBlocked}
+                    disabled={isBlocked || loading}
+                    autoComplete="current-password"
                     className={`w-full h-11 sm:h-12 pl-10 pr-10 bg-[#eaf1fc] border rounded-lg text-sm sm:text-base text-gray-800 placeholder:text-gray-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition disabled:opacity-60 disabled:cursor-not-allowed ${
                       errors.password
                         ? "border-red-400 focus:border-red-500 focus:ring-red-100"
                         : "border-gray-200"
                     }`}
-                    required
                   />
+
                   <button
                     type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    disabled={isBlocked}
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    disabled={isBlocked || loading}
                     tabIndex={-1}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none disabled:opacity-50"
                     aria-label={

@@ -1,6 +1,12 @@
-import { useState, useMemo, useEffect } from "react";
-import { useNavigate, Link } from "react-router-dom";
-import { FileText, Plus, LogOut, Eye, Loader2, Pencil } from "lucide-react";
+
+import { useState, useMemo, useEffect, useCallback } from "react";
+import { Link } from "react-router-dom";
+import {
+  Plus,
+  Eye,
+  Loader2,
+  Pencil,
+} from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { complaintService } from "../../services/complaintService";
 import { notify } from "../../utils/notify";
@@ -19,148 +25,226 @@ import TextHighlighter from "../../components/ui/TextHighlighter";
 import { Tooltip } from "antd";
 
 const CustomerDashboard = () => {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
 
   const [apiData, setApiData] = useState([]);
   const [loading, setLoading] = useState(true);
+
   const [currentPage, setCurrentPage] = useState(1);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [perPage, setPerPage] = useState(10);
   const [selectedFilter, setSelectedFilter] = useState("");
 
+  // Debounced Search
   useEffect(() => {
-    const handler = setTimeout(() => setDebouncedSearch(search), 500);
+    const handler = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 500);
+
     return () => clearTimeout(handler);
   }, [search]);
 
-  const fetchComplaints = async () => {
+  // Fetch Complaints
+  const fetchComplaints = useCallback(async () => {
     try {
       setLoading(true);
+
       const response = await complaintService.getMyComplaints();
-      if (response.status) {
-        setApiData(response.data || []);
+
+      if (response?.status) {
+        setApiData(Array.isArray(response.data) ? response.data : []);
+      } else {
+        setApiData([]);
+        notify.error(response?.message || "Failed to load complaints.");
       }
     } catch (error) {
-      notify.error("Failed to load complaints");
+      console.error("Fetch complaints error:", error);
+      setApiData([]);
+      notify.error(
+        error?.response?.data?.message || "Failed to load complaints."
+      );
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchComplaints();
-  }, []);
+  }, [fetchComplaints]);
 
+  // Filter Data
   const filteredData = useMemo(() => {
     const term = debouncedSearch?.toLowerCase().trim();
-    let result = apiData || [];
+
+    let result = Array.isArray(apiData) ? [...apiData] : [];
 
     if (term) {
       result = result.filter((item) =>
-        `${item.complaint_no} ${item.event} ${item.complaint_date} ${item.complaint_status}`
+        `${item?.complaint_no || ""} ${item?.event || ""} ${
+          item?.complaint_date || ""
+        } ${item?.complaint_status || ""}`
           .toLowerCase()
-          .includes(term),
+          .includes(term)
       );
     }
 
     if (selectedFilter) {
       result = result.filter(
-        (item) => item.complaint_status === selectedFilter,
+        (item) => item?.complaint_status === selectedFilter
       );
     }
 
-    return result.map((item, index) => ({ ...item, sr: index + 1 }));
+    return result.map((item, index) => ({
+      ...item,
+      sr: index + 1,
+    }));
   }, [apiData, selectedFilter, debouncedSearch]);
 
+  // Reset Pagination on Filter Changes
   useEffect(() => {
     setCurrentPage(1);
   }, [debouncedSearch, perPage, selectedFilter]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredData.length / perPage));
+  // Pagination
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredData.length / perPage)
+  );
+
   const startIndex = (currentPage - 1) * perPage;
+
   const paginatedData = useMemo(
     () => filteredData.slice(startIndex, startIndex + perPage),
-    [filteredData, startIndex, perPage],
+    [filteredData, startIndex, perPage]
   );
+
+  // Prevent Invalid Current Page
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
 
   const visiblePages = useMemo(() => {
     let start = Math.max(1, currentPage - 1);
     let end = Math.min(totalPages, start + 2);
-    if (end - start < 2) start = Math.max(1, end - 2);
-    start = Math.max(1, start);
+
+    if (end - start < 2) {
+      start = Math.max(1, end - 2);
+    }
+
     const pages = [];
-    for (let i = start; i <= end; i++) pages.push(i - 1);
+
+    for (let i = start; i <= end; i++) {
+      pages.push(i - 1);
+    }
+
     return pages;
   }, [totalPages, currentPage]);
 
+  // Status Color
   const getStatusColor = (status) => {
-    if (status === "Disposed") return "bg-green-100 text-green-800";
-    if (status === "Under Processing") return "bg-orange-100 text-orange-800";
-    return "bg-yellow-100 text-yellow-800";
+    switch (status) {
+      case "Disposed":
+        return "bg-green-100 text-green-800";
+
+      case "Under Processing":
+        return "bg-orange-100 text-orange-800";
+
+      case "Pending":
+        return "bg-yellow-100 text-yellow-800";
+
+      default:
+        return "bg-gray-100 text-gray-700";
+    }
   };
 
-  // ==========================================
-  // ✅ EXCEL EXPORT FUNCTION
-  // ==========================================
+  // Excel Export
   const handleExportExcel = () => {
     try {
       if (filteredData.length === 0) {
-        return notify.warning("No data available to export.");
+        notify.warning("No data available to export.");
+        return;
       }
 
       const now = new Date();
+
       const formattedDate = now.toLocaleDateString("en-GB");
+
       const formattedTime = now.toLocaleTimeString("en-GB", {
         hour: "2-digit",
         minute: "2-digit",
         second: "2-digit",
       });
+
       const generationDateTime = `${formattedDate} ${formattedTime}`;
 
-      const exportData = filteredData.map((item) => ({
-        "SR No.": item.sr,
-        "Complaint No": item?.complaint_no ?? "---",
-        "Vigilance Angle": item?.event ?? "---",
-        Date: item?.complaint_date ?? "---",
-        Status: item?.complaint_status ?? "---",
+      const exportData = filteredData.map((item, index) => ({
+        "SR No.": index + 1,
+        "Complaint No": item?.complaint_no || "---",
+        "Vigilance Angle": item?.event || "---",
+        Date: item?.complaint_date || "---",
+        Status: item?.complaint_status || "---",
       }));
 
       const worksheet = XLSX.utils.json_to_sheet([]);
+
       XLSX.utils.sheet_add_aoa(
         worksheet,
         [[`Report Generated On: ${generationDateTime}`]],
-        { origin: "A1" },
+        { origin: "A1" }
       );
-      XLSX.utils.sheet_add_json(worksheet, exportData, { origin: "A3" });
+
+      XLSX.utils.sheet_add_json(worksheet, exportData, {
+        origin: "A3",
+      });
+
+      // Auto Column Width
+      const headers = Object.keys(exportData[0]);
+
+      worksheet["!cols"] = headers.map((header) => {
+        const maxLength = Math.max(
+          header.length,
+          ...exportData.map((row) =>
+            String(row[header] ?? "").length
+          )
+        );
+
+        return {
+          wch: Math.min(maxLength + 2, 50),
+        };
+      });
 
       const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, "My Complaints");
 
-      const colWidths = {};
-      Object.keys(exportData[0] || {}).forEach((key) => {
-        let maxLen = key.length;
-        exportData.forEach((row) => {
-          const val = String(row[key] || "");
-          maxLen = Math.max(maxLen, val.length);
-        });
-        colWidths[key] = Math.min(maxLen, 50);
-      });
-      worksheet["!cols"] = Object.values(colWidths).map((w) => ({ wch: w }));
+      XLSX.utils.book_append_sheet(
+        workbook,
+        worksheet,
+        "My Complaints"
+      );
 
       const excelBuffer = XLSX.write(workbook, {
         bookType: "xlsx",
         type: "array",
       });
+
       const blob = new Blob([excelBuffer], {
         type: "application/octet-stream",
       });
 
       const fileDate = now.toISOString().split("T")[0];
-      const fileTime = now.toTimeString().split(" ")[0].replace(/:/g, "-");
 
-      saveAs(blob, `My_Complaints_${fileDate}_${fileTime}.xlsx`);
+      const fileTime = now
+        .toTimeString()
+        .split(" ")[0]
+        .replace(/:/g, "-");
+
+      saveAs(
+        blob,
+        `My_Complaints_${fileDate}_${fileTime}.xlsx`
+      );
+
       notify.success("Excel exported successfully!");
     } catch (error) {
       console.error("Export Excel error:", error);
@@ -168,19 +252,21 @@ const CustomerDashboard = () => {
     }
   };
 
-  // ==========================================
-  // ✅ PDF EXPORT FUNCTION
-  // ==========================================
+  // PDF Export
   const handleExportPDF = () => {
     try {
       if (filteredData.length === 0) {
-        return notify.warning("No data available to export.");
+        notify.warning("No data available to export.");
+        return;
       }
 
       const displayListName = "My Registered Complaints Report";
 
       const cleanText = (value) => {
-        if (!value) return "N/A";
+        if (value === null || value === undefined || value === "") {
+          return "N/A";
+        }
+
         return String(value)
           .replace(/&#13;&#10;/g, " ")
           .replace(/&amp;/g, "&")
@@ -193,37 +279,54 @@ const CustomerDashboard = () => {
 
       const hasLongContent = filteredData.some(
         (item) =>
-          (item.complaint_no && item.complaint_no.length > 30) ||
-          (item.event && item.event.length > 30),
+          String(item?.complaint_no || "").length > 30 ||
+          String(item?.event || "").length > 30
       );
 
-      const dynamicOrientation = hasLongContent ? "landscape" : "portrait";
-      const doc = new jsPDF({ orientation: dynamicOrientation });
+      const dynamicOrientation = hasLongContent
+        ? "landscape"
+        : "portrait";
 
-      const generatedDate = new Date().toLocaleDateString();
-      const generatedTime = new Date().toLocaleTimeString([], {
+      const doc = new jsPDF({
+        orientation: dynamicOrientation,
+      });
+
+      const now = new Date();
+
+      const generatedDate = now.toLocaleDateString("en-GB");
+
+      const generatedTime = now.toLocaleTimeString("en-GB", {
         hour: "2-digit",
         minute: "2-digit",
       });
+
       const totalRecords = filteredData.length;
 
       doc.setFont("helvetica", "bold");
       doc.setFontSize(16);
       doc.setTextColor(27, 42, 94);
+
       doc.text(displayListName.toUpperCase(), 14, 15);
 
       doc.setFont("helvetica", "normal");
       doc.setFontSize(9);
       doc.setTextColor(100, 100, 100);
 
-      const pageWidth =
-        doc.internal.pageSize.width || doc.internal.pageSize.getWidth();
+      const pageWidth = doc.internal.pageSize.getWidth();
       const rightMargin = pageWidth - 14;
 
-      doc.text(`Generated On: ${generatedDate} | ${generatedTime}`, 14, 22);
-      doc.text(`Total Records: ${totalRecords}`, rightMargin, 22, {
-        align: "right",
-      });
+      doc.text(
+        `Generated On: ${generatedDate} | ${generatedTime}`,
+        14,
+        22
+      );
+
+      doc.text(
+        `Total Records: ${totalRecords}`,
+        rightMargin,
+        22,
+        { align: "right" }
+      );
 
       doc.setDrawColor(220, 220, 220);
       doc.line(14, 25, rightMargin, 25);
@@ -237,7 +340,7 @@ const CustomerDashboard = () => {
       ];
 
       const rows = filteredData.map((item, index) => [
-        (index + 1).toString(),
+        String(index + 1),
         cleanText(item?.complaint_no),
         cleanText(item?.event),
         cleanText(item?.complaint_date),
@@ -249,6 +352,7 @@ const CustomerDashboard = () => {
         body: rows,
         startY: 30,
         theme: "striped",
+
         styles: {
           fontSize: dynamicOrientation === "portrait" ? 7.5 : 8.5,
           cellPadding: 2.5,
@@ -257,6 +361,7 @@ const CustomerDashboard = () => {
           lineColor: [200, 200, 200],
           lineWidth: 0.1,
         },
+
         headStyles: {
           fillColor: [27, 42, 94],
           textColor: [255, 255, 255],
@@ -265,58 +370,78 @@ const CustomerDashboard = () => {
           fontSize: 9,
           cellPadding: 3,
         },
+
         alternateRowStyles: {
           fillColor: [240, 248, 255],
         },
+
         didDrawPage: () => {
           const pageHeight = doc.internal.pageSize.getHeight();
+
           doc.setFontSize(9);
           doc.setTextColor(100, 100, 100);
+
           doc.text(
             `Page ${doc.internal.getNumberOfPages()}`,
             pageWidth - 25,
-            pageHeight - 5,
+            pageHeight - 5
           );
         },
       });
 
-      const now = new Date();
       const year = now.getFullYear();
       const month = String(now.getMonth() + 1).padStart(2, "0");
       const day = String(now.getDate()).padStart(2, "0");
-      const dateStr = `${year}-${month}-${day}`;
 
-      doc.save(`My_Complaints_${dateStr}.pdf`);
+      doc.save(`My_Complaints_${year}-${month}-${day}.pdf`);
+
       notify.success("PDF exported successfully!");
     } catch (error) {
       console.error("Export PDF error:", error);
-      notify.error("Failed to export PDF: " + error.message);
+      notify.error(
+        `Failed to export PDF: ${error.message || "Unknown error"}`
+      );
     }
   };
 
-  const gridTemplate = "grid-cols-[80px_1.8fr_1.6fr_1.4fr_1.2fr_1fr]";
+  const gridTemplate =
+    "grid-cols-[80px_1.8fr_1.6fr_1.4fr_1.2fr_1fr]";
+
+  const fullName = [
+    user?.first_name,
+    user?.last_name,
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <div className="min-h-screen bg-gray-100">
       <main className="w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
         {/* Welcome Banner */}
         <div className="bg-gradient-to-r from-[#1b2a5e] to-[#2c428c] rounded p-6 text-white shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <h2 className="text-2xl font-bold">Hello, {user?.first_name + " " + user?.last_name}</h2>
+            <h2 className="text-2xl font-bold">
+              Hello, {fullName || "User"}
+            </h2>
+
             <p className="text-[#d2dfff] text-sm mt-1">
               Track your registered complaints and their real-time status here.
             </p>
           </div>
+
           <Link
             to="/new-complaint"
             className="bg-white text-[#1b2a5e] px-4 py-2 rounded-lg font-bold text-sm flex items-center hover:bg-[#d2dfff] transition-colors shadow-sm"
           >
-            <Plus className="w-4 h-4 mr-1.5" /> New Complaint
+            <Plus className="w-4 h-4 mr-1.5" />
+            New Complaint
           </Link>
         </div>
 
-        {/* Main Card - Exact ComplaintList UI */}
+        {/* Main Card */}
         <div className="bg-white app_card rounded-lg border border-gray-200 shadow-sm overflow-hidden flex flex-col">
+
           {/* Card Header */}
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
             <h2 className="text-lg font-bold text-[#1b2a5e]">
@@ -325,6 +450,7 @@ const CustomerDashboard = () => {
           </div>
 
           <div className="p-4 md:p-5 flex flex-col gap-4">
+
             {/* Table Filters */}
             <div className="w-full">
               <TableFilters
@@ -336,7 +462,11 @@ const CustomerDashboard = () => {
                 showRoleFilter={true}
                 selectedRole={selectedFilter}
                 setSelectedRole={setSelectedFilter}
-                roles={["Pending", "Under Processing", "Disposed"]}
+                roles={[
+                  "Pending",
+                  "Under Processing",
+                  "Disposed",
+                ]}
                 placeholder="Search Complaint No, Vigilance Angle, Date..."
                 showExportExcel={true}
                 showExportPDF={true}
@@ -349,13 +479,17 @@ const CustomerDashboard = () => {
 
             {/* Table Container */}
             <div className="overflow-hidden relative min-h-[300px]">
+
               {loading && (
                 <div className="absolute inset-0 flex items-center justify-center bg-white/60 z-10">
-                  <Loader2 className="animate-spin text-[#1b2a5e]" size={32} />
+                  <Loader2
+                    className="animate-spin text-[#1b2a5e]"
+                    size={32}
+                  />
                 </div>
               )}
 
-              {/* Desktop Table View */}
+              {/* Desktop Table */}
               <div className="hidden lg:block w-full">
                 <ListTable columns={gridTemplate}>
                   {{
@@ -369,6 +503,7 @@ const CustomerDashboard = () => {
                         <div className="text-center">Action</div>
                       </ListHeader>
                     ),
+
                     rows:
                       paginatedData.length > 0
                         ? paginatedData.map((item) => (
@@ -380,51 +515,59 @@ const CustomerDashboard = () => {
                               <span className="text-center font-medium text-gray-700 text-[13px]">
                                 {item.sr}
                               </span>
+
                               <span className="text-left pl-2 font-semibold text-[#1b2a5e] truncate text-[13px]">
                                 <TextHighlighter
-                                  text={item?.complaint_no}
+                                  text={item?.complaint_no || ""}
                                   search={search}
                                 />
                               </span>
+
                               <Tooltip
                                 title={item?.event || ""}
                                 placement="top"
                               >
                                 <span className="text-left pl-2 truncate text-gray-700 text-[13px] cursor-pointer">
                                   <TextHighlighter
-                                    text={item?.event}
+                                    text={item?.event || ""}
                                     search={search}
                                   />
                                 </span>
                               </Tooltip>
+
                               <span className="text-left pl-2 text-gray-700 text-[13px]">
                                 <TextHighlighter
-                                  text={item?.complaint_date}
+                                  text={item?.complaint_date || ""}
                                   search={search}
                                 />
                               </span>
+
                               <span className="flex justify-center">
                                 <span
                                   className={`px-2 py-0.5 rounded text-[11px] font-semibold ${getStatusColor(
-                                    item.complaint_status,
+                                    item?.complaint_status
                                   )}`}
                                 >
-                                  {item.complaint_status}
+                                  {item?.complaint_status || "Unknown"}
                                 </span>
                               </span>
+
                               <span className="flex justify-center items-center gap-3">
                                 <Link
                                   to={`/complaint/${item.id}`}
                                   className="text-[#1b2a5e] hover:underline flex items-center gap-1 font-bold text-[11px] uppercase"
                                 >
-                                  <Eye size={14} /> View
+                                  <Eye size={14} />
+                                  View
                                 </Link>
-                                {item.complaint_status === "Pending" && (
+
+                                {item?.complaint_status === "Pending" && (
                                   <Link
                                     to={`/complaint/${item.id}/edit`}
                                     className="text-orange-600 hover:text-orange-800 hover:underline flex items-center gap-1 font-bold text-[11px] uppercase"
                                   >
-                                    <Pencil size={14} /> Edit
+                                    <Pencil size={14} />
+                                    Edit
                                   </Link>
                                 )}
                               </span>
@@ -432,14 +575,16 @@ const CustomerDashboard = () => {
                           ))
                         : !loading && (
                             <div className="py-10 text-center text-gray-400 italic w-full">
-                              No complaints registered yet
+                              {filteredData.length === 0 && apiData.length > 0
+                                ? "No matching complaints found"
+                                : "No complaints registered yet"}
                             </div>
                           ),
                   }}
                 </ListTable>
               </div>
 
-              {/* Mobile / Tablet Card Fallback */}
+              {/* Mobile / Tablet Cards */}
               <div className="lg:hidden space-y-3">
                 {paginatedData.length > 0
                   ? paginatedData.map((item) => (
@@ -447,48 +592,59 @@ const CustomerDashboard = () => {
                         key={item?.id}
                         className="border border-gray-200 rounded-lg p-3.5 bg-white space-y-2"
                       >
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-[#1b2a5e]">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-[#1b2a5e] min-w-0 truncate">
                             #{item.sr} •{" "}
                             <TextHighlighter
-                              text={item?.complaint_no}
+                              text={item?.complaint_no || ""}
                               search={search}
                             />
                           </span>
+
                           <span
-                            className={`px-2 py-0.5 rounded text-[11px] font-semibold ${getStatusColor(
-                              item.complaint_status,
+                            className={`px-2 py-0.5 rounded text-[11px] font-semibold shrink-0 ${getStatusColor(
+                              item?.complaint_status
                             )}`}
                           >
-                            {item.complaint_status}
+                            {item?.complaint_status || "Unknown"}
                           </span>
                         </div>
-                        <div className="text-xs text-gray-700">
+
+                        <div className="text-xs text-gray-700 break-words">
                           <span className="font-semibold text-gray-500">
                             Vigilance Angle:{" "}
                           </span>
-                          <TextHighlighter text={item?.event} search={search} />
+
+                          <TextHighlighter
+                            text={item?.event || ""}
+                            search={search}
+                          />
                         </div>
-                        <div className="flex items-center justify-between pt-2 border-t border-gray-100">
+
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-gray-100">
                           <span className="text-xs text-gray-500">
                             <TextHighlighter
-                              text={item?.complaint_date}
+                              text={item?.complaint_date || ""}
                               search={search}
                             />
                           </span>
-                          <div className="flex items-center gap-3">
+
+                          <div className="flex items-center gap-3 shrink-0">
                             <Link
                               to={`/complaint/${item.id}`}
                               className="text-[#1b2a5e] hover:underline flex items-center gap-1 font-bold text-[11px] uppercase"
                             >
-                              <Eye size={14} /> View
+                              <Eye size={14} />
+                              View
                             </Link>
-                            {item.complaint_status === "Pending" && (
+
+                            {item?.complaint_status === "Pending" && (
                               <Link
                                 to={`/complaint/${item.id}/edit`}
                                 className="text-orange-600 hover:text-orange-800 hover:underline flex items-center gap-1 font-bold text-[11px] uppercase"
                               >
-                                <Pencil size={14} /> Edit
+                                <Pencil size={14} />
+                                Edit
                               </Link>
                             )}
                           </div>
@@ -497,7 +653,9 @@ const CustomerDashboard = () => {
                     ))
                   : !loading && (
                       <div className="py-10 text-center text-gray-400 italic">
-                        No complaints registered yet
+                        {filteredData.length === 0 && apiData.length > 0
+                          ? "No matching complaints found"
+                          : "No complaints registered yet"}
                       </div>
                     )}
               </div>
@@ -508,7 +666,7 @@ const CustomerDashboard = () => {
               currentPage={currentPage - 1}
               totalPages={totalPages}
               visiblePages={visiblePages}
-              onPageChange={(p) => setCurrentPage(p + 1)}
+              onPageChange={(page) => setCurrentPage(page + 1)}
             />
           </div>
         </div>

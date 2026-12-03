@@ -1,34 +1,42 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { authService } from "../../services/authService";
-import {
-  ShieldCheck,
-  KeyRound,
-  AlertTriangle,
-  CreditCard,
-  Calendar,
-  ArrowRight,
-  Lock,
-} from "lucide-react";
-import { notify } from "../../utils/notify"; // 👈 Custom notify import
+
+import { AlertTriangle, Lock } from "lucide-react";
+
+import { notify } from "../../utils/notify";
 
 const UserLogin = () => {
+  const navigate = useNavigate();
+  const { login } = useAuth();
+
+  const requestLock = useRef(false);
+
   const [formData, setFormData] = useState({
     id_type: "PAN Number",
     id_number: "",
     dob: "",
   });
+
   const [loading, setLoading] = useState(false);
   const [attemptsLeft, setAttemptsLeft] = useState(null);
   const [isBlocked, setIsBlocked] = useState(false);
   const [errors, setErrors] = useState({});
 
-  const navigate = useNavigate();
-  const { login } = useAuth();
+  // Local date in YYYY-MM-DD format (avoids UTC date mismatch)
+  const getLocalDate = () => {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, "0");
+    const day = String(today.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+  };
 
   /* ---------- VALIDATION HELPERS ---------- */
-  const validateField = (name, value) => {
+
+  const validateField = (name, value, idType = formData.id_type) => {
     let error = "";
 
     if (name === "id_number") {
@@ -37,9 +45,9 @@ const UserLogin = () => {
       if (!trimmed) {
         error = "Identity Number is required.";
       } else {
-        switch (formData.id_type) {
+        switch (idType) {
           case "PAN Number":
-            if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(trimmed.toUpperCase())) {
+            if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(trimmed.toUpperCase())) {
               error =
                 "Invalid PAN. Format: ABCDE1234F (5 letters, 4 digits, 1 letter).";
             }
@@ -84,7 +92,7 @@ const UserLogin = () => {
       if (!value) {
         error = "Date of Birth is required.";
       } else {
-        const dob = new Date(value);
+        const dob = new Date(`${value}T00:00:00`);
         const today = new Date();
         today.setHours(0, 0, 0, 0);
 
@@ -94,10 +102,16 @@ const UserLogin = () => {
           error = "Date of Birth cannot be in the future.";
         } else {
           let age = today.getFullYear() - dob.getFullYear();
-          const m = today.getMonth() - dob.getMonth();
-          if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) {
+
+          const monthDifference = today.getMonth() - dob.getMonth();
+
+          if (
+            monthDifference < 0 ||
+            (monthDifference === 0 && today.getDate() < dob.getDate())
+          ) {
             age--;
           }
+
           if (age < 18) {
             error = "You must be at least 18 years old.";
           } else if (age > 120) {
@@ -114,20 +128,25 @@ const UserLogin = () => {
     const newErrors = {};
 
     Object.keys(formData).forEach((key) => {
-      const err = validateField(key, formData[key]);
-      if (err) newErrors[key] = err;
+      const error = validateField(key, formData[key]);
+
+      if (error) {
+        newErrors[key] = error;
+      }
     });
 
     setErrors(newErrors);
+
     return Object.keys(newErrors).length === 0;
   };
 
   /* ---------- HANDLE CHANGE ---------- */
+
   const handleChange = (e) => {
     const { name, value } = e.target;
 
-    // Uppercase for specific ID types
     let finalValue = value;
+
     if (name === "id_number") {
       if (
         ["PAN Number", "Passport Number", "VoterID Number"].includes(
@@ -138,65 +157,92 @@ const UserLogin = () => {
       }
     }
 
-    setFormData((prev) => ({ ...prev, [name]: finalValue }));
+    setFormData((prev) => ({
+      ...prev,
+      [name]: finalValue,
+    }));
 
-    // Clear error for this field on change
     if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: "" }));
+      setErrors((prev) => ({
+        ...prev,
+        [name]: "",
+      }));
     }
   };
 
-  // Clear id_number error when id_type changes
+  // Identity type change
   const handleIdTypeChange = (e) => {
+    const selectedType = e.target.value;
+
     setFormData((prev) => ({
       ...prev,
-      id_type: e.target.value,
+      id_type: selectedType,
       id_number: "",
     }));
-    setErrors((prev) => ({ ...prev, id_number: "" }));
+
+    setErrors((prev) => ({
+      ...prev,
+      id_number: "",
+    }));
   };
 
   /* ---------- SUBMIT ---------- */
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    if (requestLock.current || loading || isBlocked) return;
+
     if (!validateForm()) {
+      notify.error("Please correct the highlighted fields.");
       return;
     }
 
+    requestLock.current = true;
+
     setLoading(true);
     setAttemptsLeft(null);
-    setIsBlocked(false);
 
     try {
       const response = await authService.customerLogin(formData);
-      if (response.status) {
+
+      if (response?.status && response?.user) {
         login(response.user);
 
         notify.success(`Welcome back, ${response.user.first_name || "User"}!`);
 
         navigate("/dashboard", { replace: true });
       } else {
-        notify.error(response.message || "Login failed.");
+        notify.error(response?.message || "Login failed.");
       }
     } catch (err) {
       const data = err.response?.data;
 
       if (data?.blocked) {
         setIsBlocked(true);
+        setAttemptsLeft(null);
+
         notify.error(
-          "Your IP has been blocked due to too many failed attempts.",
+          data.message ||
+            "Your IP has been blocked due to too many failed attempts.",
         );
       } else if (data?.attempts_remaining !== undefined) {
-        setAttemptsLeft(data.attempts_remaining);
+        const remaining = Number(data.attempts_remaining);
+
+        setAttemptsLeft(Number.isFinite(remaining) ? remaining : null);
+
         notify.error(data.message || "Invalid Credentials.");
       } else {
         notify.error(data?.message || "Invalid Login Details.");
       }
     } finally {
+      requestLock.current = false;
       setLoading(false);
     }
   };
+
+  const inputClass =
+    "w-full h-11 sm:h-12 px-3 sm:px-4 bg-[#eaf1fc] border border-gray-200 rounded-lg text-sm sm:text-base text-gray-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition disabled:opacity-60 disabled:cursor-not-allowed";
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#f4f6f9] p-3 sm:p-4 md:p-6 lg:p-8">
@@ -219,8 +265,8 @@ const UserLogin = () => {
             </h2>
 
             <div className="flex items-center gap-2 mt-5 sm:mt-6 mb-5">
-              <div className="w-12 h-1 bg-[#162f6a] rounded-full"></div>
-              <div className="w-6 h-1 bg-yellow-400 rounded-full"></div>
+              <div className="w-12 h-1 bg-[#162f6a] rounded-full" />
+              <div className="w-6 h-1 bg-yellow-400 rounded-full" />
             </div>
 
             <p className="text-sm sm:text-base md:text-lg leading-7 sm:leading-8 max-w-xs sm:max-w-sm text-gray-600 px-2">
@@ -255,10 +301,11 @@ const UserLogin = () => {
               </p>
             </div>
 
-            {/* ⚠️ Warning: Attempts Left */}
+            {/* ATTEMPTS LEFT */}
             {attemptsLeft !== null && attemptsLeft > 0 && (
               <div className="bg-amber-50 border-l-4 border-amber-500 text-amber-900 p-3.5 rounded-r-lg mb-4 sm:mb-5 text-xs sm:text-sm flex items-start gap-3">
-                <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+
                 <p className="leading-relaxed">
                   <span className="font-semibold">Security Warning:</span> Only{" "}
                   <span className="font-bold underline">{attemptsLeft}</span>{" "}
@@ -268,10 +315,11 @@ const UserLogin = () => {
               </div>
             )}
 
-            {/* 🚨 Error: IP Blocked */}
+            {/* IP BLOCKED */}
             {isBlocked && (
               <div className="bg-red-50 border-l-4 border-red-500 text-red-900 p-3.5 rounded-r-lg mb-4 sm:mb-5 text-xs sm:text-sm flex items-start gap-3">
-                <Lock className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+                <Lock className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+
                 <p className="leading-relaxed">
                   <span className="font-semibold">
                     Access Temporarily Blocked:
@@ -293,8 +341,8 @@ const UserLogin = () => {
                   name="id_type"
                   value={formData.id_type}
                   onChange={handleIdTypeChange}
-                  disabled={isBlocked}
-                  className="w-full h-11 sm:h-12 px-3 sm:px-4 bg-[#eaf1fc] border border-gray-200 rounded-lg text-sm sm:text-base text-gray-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition disabled:opacity-60 disabled:cursor-not-allowed"
+                  disabled={isBlocked || loading}
+                  className={inputClass}
                   required
                 >
                   <option value="PAN Number">PAN Number</option>
@@ -317,15 +365,20 @@ const UserLogin = () => {
                   value={formData.id_number}
                   onChange={handleChange}
                   onBlur={(e) => {
-                    const err = validateField("id_number", e.target.value);
-                    if (err) setErrors((prev) => ({ ...prev, id_number: err }));
+                    const error = validateField("id_number", e.target.value);
+
+                    setErrors((prev) => ({
+                      ...prev,
+                      id_number: error,
+                    }));
                   }}
                   placeholder={`Enter your ${formData.id_type}`}
-                  disabled={isBlocked}
-                  className={`w-full h-11 sm:h-12 px-3 sm:px-4 bg-[#eaf1fc] border rounded-lg text-sm sm:text-base text-gray-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition disabled:opacity-60 disabled:cursor-not-allowed ${
+                  disabled={isBlocked || loading}
+                  autoComplete="off"
+                  className={`${inputClass} ${
                     errors.id_number
                       ? "border-red-400 focus:border-red-500 focus:ring-red-100"
-                      : "border-gray-200"
+                      : ""
                   }`}
                   required
                 />
@@ -349,15 +402,19 @@ const UserLogin = () => {
                   value={formData.dob}
                   onChange={handleChange}
                   onBlur={(e) => {
-                    const err = validateField("dob", e.target.value);
-                    if (err) setErrors((prev) => ({ ...prev, dob: err }));
+                    const error = validateField("dob", e.target.value);
+
+                    setErrors((prev) => ({
+                      ...prev,
+                      dob: error,
+                    }));
                   }}
-                  max={new Date().toISOString().split("T")[0]}
-                  disabled={isBlocked}
-                  className={`w-full h-11 sm:h-12 px-3 sm:px-4 bg-[#eaf1fc] border rounded-lg text-sm sm:text-base text-gray-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition disabled:opacity-60 disabled:cursor-not-allowed ${
+                  max={getLocalDate()}
+                  disabled={isBlocked || loading}
+                  className={`${inputClass} ${
                     errors.dob
                       ? "border-red-400 focus:border-red-500 focus:ring-red-100"
-                      : "border-gray-200"
+                      : ""
                   }`}
                   required
                 />

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import {
   ShieldCheck,
@@ -16,17 +16,23 @@ import {
   Send,
   Lock,
   AlertCircle,
+  Building2,
+  Info,
 } from "lucide-react";
+
 import { masterService } from "../../services/masterService";
 import { complaintService } from "../../services/complaintService";
 import { notify } from "../../utils/notify";
 
 const Registration = () => {
   const navigate = useNavigate();
-  const [step, setStep] = useState(1); // 1=OTP, 2=Contact, 3=Complaint
+
+  const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
+  const [liveMessage, setLiveMessage] = useState("");
+
+  const stepHeadingRef = useRef(null);
 
   // OTP
   const [email, setEmail] = useState("");
@@ -41,7 +47,10 @@ const Registration = () => {
   const [districts, setDistricts] = useState([]);
   const [cities, setCities] = useState([]);
 
-  // Form Data
+  // Prevent stale dropdown responses
+  const districtRequestRef = useRef(0);
+  const cityRequestRef = useRef(0);
+
   const [formData, setFormData] = useState({
     first_name: "",
     middle_name: "",
@@ -71,218 +80,417 @@ const Registration = () => {
   const [idPhoto, setIdPhoto] = useState(null);
   const [complaintDoc, setComplaintDoc] = useState(null);
 
+  // Accessibility: focus the new step heading after navigation
   useEffect(() => {
+    stepHeadingRef.current?.focus();
+  }, [step]);
+
+  // Dropdown API calls
+  useEffect(() => {
+    let isMounted = true;
+
     const fetchDropdowns = async () => {
-      try {
-        const [disclosureRes, angleRes, stateRes] = await Promise.all([
-          masterService.getPublicDisclosures(),
-          masterService.getPublicVigilanceAngles(),
-          masterService.getStateList(),
-        ]);
-        if (disclosureRes.data) setDisclosures(disclosureRes.data);
-        if (angleRes.data) setAngles(angleRes.data);
-        if (stateRes.data) setStates(stateRes.data);
-      } catch (err) {
-        notify.error("Failed to load form data");
+      const results = await Promise.allSettled([
+        masterService.getPublicDisclosures(),
+        masterService.getPublicVigilanceAngles(),
+        masterService.getStateList(),
+      ]);
+
+      if (!isMounted) return;
+
+      const [disclosureRes, angleRes, stateRes] = results;
+
+      if (disclosureRes.status === "fulfilled") {
+        setDisclosures(disclosureRes.value?.data || []);
+      } else {
+        notify.error("Failed to load disclosure options");
+      }
+
+      if (angleRes.status === "fulfilled") {
+        setAngles(angleRes.value?.data || []);
+      } else {
+        notify.error("Failed to load vigilance angles");
+      }
+
+      if (stateRes.status === "fulfilled") {
+        setStates(stateRes.value?.data || []);
+      } else {
+        notify.error("Failed to load states");
       }
     };
+
     fetchDropdowns();
+
+    return () => {
+      isMounted = false;
+      districtRequestRef.current++;
+      cityRequestRef.current++;
+    };
   }, []);
 
-  /* ---------- VALIDATION HELPERS ---------- */
-  const setFieldError = (name, msg) => {
-    setFieldErrors((prev) => ({ ...prev, [name]: msg }));
+  // Validation helpers
+  const setFieldError = (name, message) => {
+    setFieldErrors((prev) => ({
+      ...prev,
+      [name]: message,
+    }));
   };
 
   const clearFieldError = (name) => {
     setFieldErrors((prev) => {
-      const copy = { ...prev };
-      delete copy[name];
-      return copy;
+      const updated = { ...prev };
+      delete updated[name];
+      return updated;
     });
   };
 
-  const validateEmail = (val) => {
-    const trimmed = val.trim();
+  const validateEmail = (value) => {
+    const trimmed = value.trim();
+
     if (!trimmed) return "Email Address is required.";
-    const re = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-    if (!re.test(trimmed)) return "Please enter a valid email address.";
-    if (trimmed.length > 254) return "Email address is too long.";
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed)) {
+      return "Please enter a valid email address.";
+    }
+
+    if (trimmed.length > 254) {
+      return "Email address is too long.";
+    }
+
     return "";
   };
 
-  const validateMobile = (val) => {
-    const trimmed = val.trim();
+  const validateMobile = (value) => {
+    const trimmed = value.trim();
+
     if (!trimmed) return "Mobile Number is required.";
-    if (!/^[6-9]\d{9}$/.test(trimmed))
+
+    if (!/^[6-9]\d{9}$/.test(trimmed)) {
       return "Enter a valid 10-digit Indian mobile number.";
+    }
+
     return "";
   };
 
-  const validatePincode = (val) => {
-    const trimmed = val.trim();
+  const validatePincode = (value) => {
+    const trimmed = value.trim();
+
     if (!trimmed) return "PIN Code is required.";
-    if (!/^\d{6}$/.test(trimmed)) return "PIN Code must be exactly 6 digits.";
+
+    if (!/^\d{6}$/.test(trimmed)) {
+      return "PIN Code must be exactly 6 digits.";
+    }
+
     return "";
   };
 
-  const validateLandline = (val) => {
-    const trimmed = val.trim();
+  const validateLandline = (value) => {
+    const trimmed = value.trim();
+
     if (!trimmed) return "";
-    if (!/^[0-9+\-\s]{6,15}$/.test(trimmed))
+
+    if (!/^[0-9+\-\s]{6,15}$/.test(trimmed)) {
       return "Enter a valid landline number.";
+    }
+
     return "";
   };
 
-  const validateIdNumber = (type, val) => {
-    const trimmed = val.trim();
+  const validateIdNumber = (type, value) => {
+    const trimmed = value.trim();
+
     if (!trimmed) return `${type} is required.`;
+
     switch (type) {
       case "PAN Number":
         return /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(trimmed.toUpperCase())
           ? ""
           : "Invalid PAN. Format: ABCDE1234F";
+
       case "Passport Number":
         return /^[A-Z][0-9]{7}$/.test(trimmed.toUpperCase())
           ? ""
           : "Invalid Passport. Format: A1234567";
+
       case "VoterID Number":
         return /^[A-Z]{3}[0-9]{7}$/.test(trimmed.toUpperCase())
           ? ""
           : "Invalid Voter ID. Format: ABC1234567";
+
       case "Adhar Number":
         return /^\d{12}$/.test(trimmed.replace(/\s/g, ""))
           ? ""
           : "Aadhaar must be exactly 12 digits.";
+
       case "Employee ID":
         return /^[A-Za-z0-9]{4,20}$/.test(trimmed)
           ? ""
           : "Employee ID must be 4–20 alphanumeric.";
+
       default:
         return trimmed.length >= 3 ? "" : "ID must be at least 3 characters.";
     }
   };
 
-  const validateDOB = (val) => {
-    if (!val) return "Date of Birth is required.";
-    const dob = new Date(val);
+  const validateDOB = (value) => {
+    if (!value) return "Date of Birth is required.";
+
+    const dob = new Date(`${value}T00:00:00`);
     const today = new Date();
+
     today.setHours(0, 0, 0, 0);
-    if (isNaN(dob.getTime())) return "Invalid Date of Birth.";
-    if (dob > today) return "Date of Birth cannot be in the future.";
+
+    if (Number.isNaN(dob.getTime())) {
+      return "Invalid Date of Birth.";
+    }
+
+    if (dob > today) {
+      return "Date of Birth cannot be in the future.";
+    }
+
     let age = today.getFullYear() - dob.getFullYear();
-    const m = today.getMonth() - dob.getMonth();
-    if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age--;
+
+    const monthDifference = today.getMonth() - dob.getMonth();
+
+    if (
+      monthDifference < 0 ||
+      (monthDifference === 0 && today.getDate() < dob.getDate())
+    ) {
+      age--;
+    }
+
     if (age < 18) return "You must be at least 18 years old.";
     if (age > 120) return "Please enter a valid Date of Birth.";
+
     return "";
+  };
+
+  const getLocalDate = () => {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, "0");
+    const day = String(today.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
   };
 
   const validateFile = (file, allowedTypes, maxMB, label) => {
     if (!file) return "";
-    if (file.size > maxMB * 1024 * 1024)
+
+    if (file.size > maxMB * 1024 * 1024) {
       return `${label} must be under ${maxMB}MB.`;
+    }
+
+    const fileName = file.name.toLowerCase();
+
     const typeOk =
-      allowedTypes.some((t) => file.type === t) ||
-      allowedTypes.some((t) => file.name.toLowerCase().endsWith(t));
-    if (!typeOk) return `${label}: unsupported file type.`;
+      allowedTypes.some((type) => file.type === type) ||
+      allowedTypes.some(
+        (type) => type.startsWith(".") && fileName.endsWith(type),
+      );
+
+    if (!typeOk) {
+      return `${label}: unsupported file type.`;
+    }
+
     return "";
   };
 
-  /* ---------- HANDLERS ---------- */
+  // Common field accessibility attributes
+  const fieldA11y = (name) => ({
+    id: name,
+    "aria-invalid": fieldErrors[name] ? "true" : "false",
+    "aria-describedby": fieldErrors[name] ? `${name}-error` : undefined,
+  });
+
+  // State change
   const handleStateChange = async (e) => {
     const stateId = e.target.value;
-    setFormData({
-      ...formData,
+    const requestId = ++districtRequestRef.current;
+
+    cityRequestRef.current++;
+
+    setFormData((prev) => ({
+      ...prev,
       state_id: stateId,
       district_id: "",
       city_id: "",
-    });
+      city_name: "",
+    }));
+
     setDistricts([]);
     setCities([]);
+
     clearFieldError("state_id");
-    if (stateId) {
-      try {
-        const response = await masterService.getDistrictsByState(stateId);
-        if (response.data) setDistricts(response.data);
-      } catch (err) {
+    clearFieldError("district_id");
+    clearFieldError("city_id");
+    clearFieldError("city_name");
+
+    if (!stateId) return;
+
+    try {
+      const response = await masterService.getDistrictsByState(stateId);
+
+      if (requestId !== districtRequestRef.current) return;
+
+      setDistricts(response?.data || []);
+    } catch {
+      if (requestId === districtRequestRef.current) {
         notify.error("Failed to load districts");
       }
     }
   };
 
+  // District change
   const handleDistrictChange = async (e) => {
     const districtId = e.target.value;
-    setFormData({ ...formData, district_id: districtId, city_id: "" });
+    const requestId = ++cityRequestRef.current;
+
+    setFormData((prev) => ({
+      ...prev,
+      district_id: districtId,
+      city_id: "",
+      city_name: "",
+    }));
+
     setCities([]);
+
     clearFieldError("district_id");
-    if (districtId) {
-      try {
-        const response = await masterService.getCitiesByDistrict(districtId);
-        if (response.data) setCities(response.data);
-      } catch (err) {
+    clearFieldError("city_id");
+    clearFieldError("city_name");
+
+    if (!districtId) return;
+
+    try {
+      const response = await masterService.getCitiesByDistrict(districtId);
+
+      if (requestId !== cityRequestRef.current) return;
+
+      setCities(response?.data || []);
+    } catch {
+      if (requestId === cityRequestRef.current) {
         notify.error("Failed to load cities");
       }
     }
   };
 
+  // City change
   const handleCityChange = (e) => {
     const value = e.target.value;
-    setFormData({
-      ...formData,
+
+    setFormData((prev) => ({
+      ...prev,
       city_id: value,
-      city_name: value === "0" ? formData.city_name : "",
-    });
+      city_name: value === "0" ? prev.city_name : "",
+    }));
+
     clearFieldError("city_id");
+    clearFieldError("city_name");
   };
 
+  // Send OTP
   const handleSendOtp = async (e) => {
     e.preventDefault();
-    const emailErr = validateEmail(email);
-    if (emailErr) {
-      setFieldError("email", emailErr);
-      notify.error(emailErr);
+
+    if (loading) return;
+
+    const emailError = validateEmail(email);
+
+    if (emailError) {
+      setFieldError("email", emailError);
+      notify.error(emailError);
       return;
     }
+
     clearFieldError("email");
     setLoading(true);
+    setLiveMessage("Sending verification OTP.");
+
     try {
-      const response = await complaintService.sendOtp(email);
+      const response = await complaintService.sendOtp(email.trim());
+
       if (response.success) {
         setOtpToken(response.otp_token);
+        setOtp("");
+        setLiveMessage("OTP sent successfully to your email address.");
         notify.success("OTP sent to your email. Please check.");
+      } else {
+        setLiveMessage(response.message || "Failed to send OTP.");
+        notify.error(response.message || "Failed to send OTP");
       }
     } catch (err) {
-      notify.error(err.response?.data?.message || "Failed to send OTP");
+      const data = err.response?.data;
+
+      if (data?.email_registered) {
+        setLiveMessage(data.message || "This email is already registered.");
+        notify.warning(data.message || "This email is already registered.");
+
+        setTimeout(() => {
+          navigate("/login");
+        }, 2000);
+      } else {
+        setLiveMessage(data?.message || "Failed to send OTP.");
+        notify.error(data?.message || "Failed to send OTP");
+      }
     } finally {
       setLoading(false);
     }
   };
 
+  // Change email
+  const handleChangeEmail = () => {
+    setOtpToken("");
+    setOtp("");
+    setVerifiedToken("");
+    setEmail("");
+
+    clearFieldError("email");
+    clearFieldError("otp");
+
+    setLiveMessage("Email address can now be changed.");
+  };
+
+  // Verify OTP
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
+
+    if (loading) return;
+
     if (!otp || !/^\d{6}$/.test(otp)) {
       setFieldError("otp", "Please enter a valid 6-digit OTP.");
       notify.error("Please enter a valid 6-digit OTP.");
       return;
     }
+
     clearFieldError("otp");
     setLoading(true);
+    setLiveMessage("Verifying OTP.");
+
     try {
       const response = await complaintService.verifyOtp(otp, otpToken);
+
       if (response.success) {
         setVerifiedToken(response.verified_token);
+        setLiveMessage("Email verified successfully.");
         setStep(2);
+
         notify.success("Email verified successfully!");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        setLiveMessage(response.message || "OTP verification failed.");
+        notify.error(response.message || "OTP verification failed");
       }
     } catch (err) {
       const data = err.response?.data;
+
       if (data?.email_registered) {
         notify.warning(data.message || "This email is already registered.");
+
         setTimeout(() => {
           navigate("/login");
         }, 2000);
       } else {
+        setLiveMessage(data?.message || "Invalid OTP.");
         notify.error(data?.message || "Invalid OTP. Please try again.");
       }
     } finally {
@@ -290,667 +498,1029 @@ const Registration = () => {
     }
   };
 
+  // General input change
   const handleChange = (e) => {
     const { name, value } = e.target;
-    // digit-only fields
+
     let finalValue = value;
+
     if (name === "mobile_no" || name === "pincode") {
       finalValue = value.replace(/\D/g, "");
-      if (name === "mobile_no") finalValue = finalValue.slice(0, 10);
-      if (name === "pincode") finalValue = finalValue.slice(0, 6);
-    }
-    if (name === "id_number") {
-      if (["PAN Number", "Passport Number", "VoterID Number"].includes(formData.id_type)) {
-        finalValue = value.toUpperCase();
+
+      if (name === "mobile_no") {
+        finalValue = finalValue.slice(0, 10);
+      }
+
+      if (name === "pincode") {
+        finalValue = finalValue.slice(0, 6);
       }
     }
-    setFormData({ ...formData, [name]: finalValue });
-    if (fieldErrors[name]) clearFieldError(name);
+
+    if (
+      name === "id_number" &&
+      ["PAN Number", "Passport Number", "VoterID Number"].includes(
+        formData.id_type,
+      )
+    ) {
+      finalValue = value.toUpperCase();
+    }
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: finalValue,
+    }));
+
+    if (fieldErrors[name]) {
+      clearFieldError(name);
+    }
   };
 
-  const handleFileChange = (e, setter, allowedTypes, maxMB, label, errorKey) => {
+  // File change
+  const handleFileChange = (
+    e,
+    setter,
+    allowedTypes,
+    maxMB,
+    label,
+    errorKey,
+  ) => {
     const file = e.target.files?.[0];
+
     if (!file) return;
-    const err = validateFile(file, allowedTypes, maxMB, label);
-    if (err) {
-      notify.error(err);
-      setFieldError(errorKey, err);
+
+    const fileError = validateFile(file, allowedTypes, maxMB, label);
+
+    if (fileError) {
+      notify.error(fileError);
+      setFieldError(errorKey, fileError);
       e.target.value = "";
       return;
     }
+
     clearFieldError(errorKey);
     setter(file);
+    setLiveMessage(`${label} selected successfully.`);
   };
 
-  /* ---------- STEP 2 VALIDATION + NEXT ---------- */
+  // Step 2 validation
   const handleNext = (e) => {
     e.preventDefault();
-    const errs = {};
 
-    const mobileErr = validateMobile(formData.mobile_no);
-    if (mobileErr) errs.mobile_no = mobileErr;
+    const errors = {};
 
-    const landlineErr = validateLandline(formData.landline_no);
-    if (landlineErr) errs.landline_no = landlineErr;
+    const mobileError = validateMobile(formData.mobile_no);
+    const landlineError = validateLandline(formData.landline_no);
+    const pinError = validatePincode(formData.pincode);
 
-    const pinErr = validatePincode(formData.pincode);
-    if (pinErr) errs.pincode = pinErr;
+    if (mobileError) errors.mobile_no = mobileError;
+    if (landlineError) errors.landline_no = landlineError;
+    if (pinError) errors.pincode = pinError;
 
-    if (!formData.state_id) errs.state_id = "Please select a state.";
-    if (!formData.district_id) errs.district_id = "Please select a district.";
-    if (!formData.city_id) errs.city_id = "Please select a city.";
-
-    if (formData.city_id === "0" && !formData.city_name.trim()) {
-      errs.city_name = "Please enter city name for 'Other' option.";
+    if (!formData.state_id) {
+      errors.state_id = "Please select a state.";
     }
 
-    if (Object.keys(errs).length) {
-      setFieldErrors((prev) => ({ ...prev, ...errs }));
+    if (!formData.district_id) {
+      errors.district_id = "Please select a district.";
+    }
+
+    if (!formData.city_id) {
+      errors.city_id = "Please select a city.";
+    }
+
+    if (formData.city_id === "0" && !formData.city_name.trim()) {
+      errors.city_name = "Please enter city name for Other option.";
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors((prev) => ({ ...prev, ...errors }));
+      setLiveMessage("Please correct the errors before proceeding.");
       notify.error("Please fix the highlighted fields.");
       return;
     }
 
-    setStep(step + 1);
+    setFieldErrors((prev) => {
+      const updated = { ...prev };
+
+      [
+        "mobile_no",
+        "landline_no",
+        "pincode",
+        "state_id",
+        "district_id",
+        "city_id",
+        "city_name",
+      ].forEach((key) => delete updated[key]);
+
+      return updated;
+    });
+
+    setStep(3);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handlePrevious = () => {
-    setStep(step - 1);
+    setStep((prev) => Math.max(1, prev - 1));
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  /* ---------- STEP 3 FULL SUBMIT ---------- */
+  // Final submission
   const handleFullSubmit = async (e) => {
     e.preventDefault();
-    const errs = {};
 
-    if (!formData.first_name.trim()) errs.first_name = "First name is required.";
-    if (!formData.last_name.trim()) errs.last_name = "Last name is required.";
+    if (loading) return;
 
-    const dobErr = validateDOB(formData.dob);
-    if (dobErr) errs.dob = dobErr;
+    const errors = {};
 
-    const idErr = validateIdNumber(formData.id_type, formData.id_number);
-    if (idErr) errs.id_number = idErr;
-
-    if (!formData.sr_number.trim()) errs.sr_number = "SR Number is required.";
-    if (!formData.determinationof_vigilance_angle_id)
-      errs.determinationof_vigilance_angle_id = "Please select a vigilance angle.";
-    if (!formData.disclosure_against)
-      errs.disclosure_against = "Please select disclosure against.";
-    if (!formData.complaint_description.trim())
-      errs.complaint_description = "Complaint description is required.";
-    else if (formData.complaint_description.trim().length < 20)
-      errs.complaint_description = "Description must be at least 20 characters.";
-
-    if (!idPhoto) {
-      errs.id_photo = "ID Photo is required. Please upload a file.";
+    if (!formData.first_name.trim()) {
+      errors.first_name = "First name is required.";
     }
 
-    if (Object.keys(errs).length) {
-      setFieldErrors((prev) => ({ ...prev, ...errs }));
+    if (!formData.last_name.trim()) {
+      errors.last_name = "Last name is required.";
+    }
+
+    const dobError = validateDOB(formData.dob);
+    const idError = validateIdNumber(formData.id_type, formData.id_number);
+
+    if (dobError) errors.dob = dobError;
+    if (idError) errors.id_number = idError;
+
+    if (!formData.sr_number.trim()) {
+      errors.sr_number = "SR Number is required.";
+    }
+
+    if (!formData.determinationof_vigilance_angle_id) {
+      errors.determinationof_vigilance_angle_id =
+        "Please select a vigilance angle.";
+    }
+
+    if (!formData.disclosure_against) {
+      errors.disclosure_against = "Please select disclosure against.";
+    }
+
+    if (!formData.complaint_description.trim()) {
+      errors.complaint_description = "Complaint description is required.";
+    } else if (formData.complaint_description.trim().length < 20) {
+      errors.complaint_description =
+        "Description must be at least 20 characters.";
+    }
+
+    if (!idPhoto) {
+      errors.id_photo = "ID Photo is required. Please upload a file.";
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors((prev) => ({ ...prev, ...errors }));
+      setLiveMessage("Please correct the errors before submitting.");
       notify.error("Please fix the highlighted fields.");
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
 
     setLoading(true);
-
-    const submitData = new FormData();
-    Object.keys(formData).forEach((key) =>
-      submitData.append(key, formData[key]),
-    );
-    submitData.append("email_id", email);
-    submitData.append("verified_token", verifiedToken);
-    submitData.append("id_photo", idPhoto);
-    if (complaintDoc) submitData.append("complaint_document", complaintDoc);
+    setLiveMessage("Submitting your complaint.");
 
     try {
+      const submitData = new FormData();
+
+      Object.entries(formData).forEach(([key, value]) => {
+        submitData.append(key, value);
+      });
+
+      submitData.append("email_id", email.trim());
+      submitData.append("verified_token", verifiedToken);
+      submitData.append("id_photo", idPhoto);
+
+      if (complaintDoc) {
+        submitData.append("complaint_document", complaintDoc);
+      }
+
       const response = await complaintService.submitComplaint(submitData);
+
       if (response.success) {
+        setLiveMessage(
+          `Complaint registered successfully. Complaint number: ${response.complaint_no}`,
+        );
+
         notify.success(
           `Complaint registered! Your Complaint No: ${response.complaint_no}`,
         );
-        navigate("/login");
+
+        navigate("/login", { replace: true });
+      } else {
+        setLiveMessage(response.message || "Failed to register complaint.");
+        notify.error(response.message || "Failed to register complaint.");
       }
     } catch (err) {
-      notify.error(
-        err.response?.data?.message || "Failed to register complaint.",
-      );
+      const message =
+        err.response?.data?.message || "Failed to register complaint.";
+
+      setLiveMessage(message);
+      notify.error(message);
     } finally {
       setLoading(false);
     }
   };
 
+  // Steps
   const steps = [
-    { id: 1, title: "Email Verification", subtitle: "OTP Authentication" },
-    { id: 2, title: "Contact & Address", subtitle: "Location Details" },
-    { id: 3, title: "Identity & Disclosure", subtitle: "Complaint Filing" },
+    {
+      id: 1,
+      title: "Email Verification",
+      subtitle: "OTP Authentication",
+    },
+    {
+      id: 2,
+      title: "Contact Details",
+      subtitle: "Residential Address",
+    },
+    {
+      id: 3,
+      title: "Complaint Details",
+      subtitle: "Identity & Disclosure",
+    },
   ];
 
+  // Government portal styling
   const inputClass =
-    "w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-lg text-sm text-gray-800 placeholder:text-gray-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a5e]/20 focus:border-[#1b2a5e] transition-all disabled:opacity-60 disabled:cursor-not-allowed";
+    "w-full min-h-[44px] rounded-md border border-gray-400 bg-white px-3 py-2.5 text-sm text-gray-900 placeholder:text-gray-500 transition-colors hover:border-gray-600 focus:border-[#162f6a] focus:outline-none focus:ring-2 focus:ring-[#162f6a]/25 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500";
 
-  const labelClass =
-    "block text-xs font-bold uppercase tracking-wider text-[#1b2a5e] mb-1.5";
+  const labelClass = "mb-1.5 block text-sm font-semibold text-gray-800";
 
-  const errClass = (name) =>
+  const errorClass = (name) =>
     fieldErrors[name]
-      ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+      ? "border-red-600 focus:border-red-700 focus:ring-red-200"
       : "";
+
+  const sectionHeadingClass =
+    "flex items-center gap-2 border-b-2 border-[#162f6a] pb-3 text-base font-bold text-[#162f6a] sm:text-lg";
 
   const FieldError = ({ name }) =>
     fieldErrors[name] ? (
-      <p className="mt-1.5 text-xs text-red-600 flex items-center gap-1">
-        <AlertCircle className="w-3.5 h-3.5" />
-        {fieldErrors[name]}
+      <p
+        id={`${name}-error`}
+        role="alert"
+        className="mt-1.5 flex items-start gap-1.5 text-xs font-medium text-red-700"
+      >
+        <AlertCircle
+          className="mt-0.5 h-3.5 w-3.5 shrink-0"
+          aria-hidden="true"
+        />
+        <span>{fieldErrors[name]}</span>
       </p>
     ) : null;
 
-  const FileChip = ({ file, onRemove, label }) => (
-    <div className="flex items-center justify-between px-4 py-2.5 bg-gradient-to-r from-[#d2dfff]/60 to-[#d2dfff]/30 border border-[#1b2a5e]/20 rounded-lg">
-      <div className="flex items-center gap-2.5 truncate">
-        <div className="w-9 h-9 rounded-lg bg-[#1b2a5e] text-white flex items-center justify-center shrink-0">
-          <FileCheck className="w-4 h-4" />
+  const Required = () => (
+    <span className="ml-0.5 text-red-700" aria-label="required">
+      *
+    </span>
+  );
+
+  const SectionHeading = ({ icon: Icon, children }) => (
+    <h3 className={sectionHeadingClass}>
+      <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+      {children}
+    </h3>
+  );
+
+  const FileChip = ({ file, onRemove, label, removeId }) => (
+    <div className="flex flex-col gap-3 rounded-md border border-gray-300 bg-gray-50 p-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 items-center gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[#162f6a] text-white">
+          <FileCheck className="h-5 w-5" aria-hidden="true" />
         </div>
-        <div className="truncate">
-          <p className="text-xs font-bold text-[#1b2a5e] truncate">{file.name}</p>
-          <p className="text-[11px] text-gray-500">
+
+        <div className="min-w-0">
+          <p className="break-all text-sm font-semibold text-gray-900">
+            {file.name}
+          </p>
+          <p className="text-xs text-gray-600">
             {label} · {(file.size / 1024).toFixed(1)} KB
           </p>
         </div>
       </div>
+
       <button
+        id={removeId}
         type="button"
         onClick={onRemove}
-        className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors cursor-pointer"
+        aria-label={`Remove ${label}: ${file.name}`}
+        className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-2 rounded-md border border-red-300 px-3 py-2 text-sm font-semibold text-red-700 transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
       >
-        <X className="w-4 h-4" />
+        <X className="h-4 w-4" aria-hidden="true" />
+        Remove
       </button>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/40 to-slate-100 py-6 px-4 sm:px-6 flex items-center justify-center">
-      <div className="w-full max-w-5xl bg-white rounded-2xl border border-gray-200 shadow-xl shadow-slate-200/60 overflow-hidden">
-        {/* Top Navy Header Banner */}
-        <div className="bg-gradient-to-r from-[#1b2a5e] to-[#2c428c] px-6 sm:px-8 py-6 text-white">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center shrink-0 ring-1 ring-white/20">
-                <ShieldCheck className="w-7 h-7 text-white" />
+    <main className="min-h-screen bg-[#f3f5f8] px-3 py-5 sm:px-5 sm:py-8 lg:px-8">
+      {/* Screen reader announcements */}
+      <div
+        className="sr-only"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        {liveMessage}
+      </div>
+
+      <div className="mx-auto w-full max-w-7xl overflow-hidden border border-gray-300 bg-white shadow-sm">
+        {/* Government Header */}
+        <header className="border-b-4 border-[#ffc107] bg-[#162f6a] px-5 py-5 text-white sm:px-8 sm:py-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/40 bg-white/10">
+                <Building2 className="h-7 w-7" aria-hidden="true" />
               </div>
+
               <div>
-                <h2 className="text-xl sm:text-2xl font-bold tracking-tight">
+                <h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">
                   Whistleblower Registration
                 </h2>
-                <p className="text-xs text-[#d2dfff] mt-1">
-                  Your identity and disclosure details are strictly protected &
-                  encrypted
-                </p>
               </div>
             </div>
-
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider bg-white/10 text-[#d2dfff] px-3.5 py-1.5 rounded-full self-start sm:self-center ring-1 ring-white/15">
-              <Lock className="w-3.5 h-3.5 text-emerald-400" /> Confidential
-              Portal
-            </span>
           </div>
+        </header>
 
-          {/* 3-Step Visual Progress Stepper */}
-          <div className="mt-4 pt-4 border-t border-white/15 grid grid-cols-3 gap-2 sm:gap-4">
-            {steps.map((s) => {
-              const isCompleted = step > s.id;
-              const isActive = step === s.id;
-              return (
-                <div
-                  key={s.id}
-                  className={`flex items-center gap-2.5 p-2.5 rounded-xl transition-all ${
-                    isActive
-                      ? "bg-white/15 ring-1 ring-white/30"
-                      : isCompleted
-                        ? "bg-emerald-500/15"
-                        : "opacity-55"
-                  }`}
-                >
-                  <div
-                    className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
-                      isCompleted
-                        ? "bg-emerald-500 text-white"
-                        : isActive
-                          ? "bg-white text-[#1b2a5e]"
-                          : "bg-white/20 text-white"
-                    }`}
-                  >
-                    {isCompleted ? <CheckCircle2 className="w-4 h-4" /> : s.id}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-white truncate">
-                      {s.title}
-                    </p>
-                    <p className="text-[10px] text-[#d2dfff] truncate hidden sm:block">
-                      {s.subtitle}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
+        {/* Instructions */}
+        <div className="border-b border-gray-300 bg-[#f8fafc] px-5 py-3 sm:px-8">
+          <div className="flex  justify-start items-center gap-2.5">
+            <Info
+              className="mt-0.5 h-4 w-4 shrink-0 text-[#162f6a]"
+              aria-hidden="true"
+            />
+
+            <p className="text-xs leading-5 text-gray-700 sm:text-sm">
+              Please complete all mandatory fields marked with an
+              <span className="font-bold text-red-700"> *</span>. Ensure that
+              the information provided is accurate before submitting your
+              complaint.
+            </p>
           </div>
         </div>
 
-        {/* Body Content */}
-        <div className="p-6 sm:p-8">
-          {error && (
-            <div className="bg-red-50 border-l-4 border-red-500 text-red-800 p-3.5 rounded-r-lg mb-6 text-sm">
-              {error}
-            </div>
-          )}
+        {/* Progress */}
+        <nav
+          aria-label="Registration progress"
+          className="border-b border-gray-300 bg-white px-4 py-5 sm:px-8"
+        >
+          <ol className="grid grid-cols-3 gap-2 sm:gap-5">
+            {steps.map((item) => {
+              const isCompleted = step > item.id;
+              const isActive = step === item.id;
 
-          {/* ================================================= */}
-          {/* STEP 1: Email & OTP Verification                  */}
-          {/* ================================================= */}
+              return (
+                <li
+                  key={item.id}
+                  aria-current={isActive ? "step" : undefined}
+                  className={`flex min-w-0 items-center gap-2 border-b-2 pb-3 sm:gap-3 ${
+                    isActive
+                      ? "border-[#162f6a]"
+                      : isCompleted
+                        ? "border-green-700"
+                        : "border-gray-300"
+                  }`}
+                >
+                  <div
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                      isCompleted
+                        ? "bg-green-700 text-white"
+                        : isActive
+                          ? "bg-[#162f6a] text-white"
+                          : "bg-gray-200 text-gray-700"
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {isCompleted ? (
+                      <CheckCircle2 className="h-4 w-4" />
+                    ) : (
+                      item.id
+                    )}
+                  </div>
+
+                  <div className="min-w-0">
+                    <p
+                      className={`text-[11px] font-bold sm:text-sm ${
+                        isActive || isCompleted
+                          ? "text-[#162f6a]"
+                          : "text-gray-600"
+                      }`}
+                    >
+                      <span className="sm:hidden">Step {item.id}</span>
+                      <span className="hidden sm:inline">{item.title}</span>
+                    </p>
+
+                    <p className="mt-0.5 hidden text-xs text-gray-600 md:block">
+                      {item.subtitle}
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+
+        {/* Form Body */}
+        <div className="p-4 sm:p-7 lg:p-9">
+          {/* STEP 1 */}
           {step === 1 && (
-            <div className="max-w-md mx-auto py-4 space-y-5">
-              <div className="text-center space-y-1">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#d2dfff]/70 to-[#d2dfff]/30 text-[#1b2a5e] flex items-center justify-center mx-auto mb-3 ring-1 ring-[#1b2a5e]/10">
-                  <Mail className="w-6 h-6" />
+            <section
+              aria-labelledby="step-heading"
+              className="mx-auto max-w-lg py-5 sm:py-8"
+            >
+              <div className="mb-7 text-center">
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#eaf0fa] text-[#162f6a]">
+                  <Mail className="h-6 w-6" aria-hidden="true" />
                 </div>
-                <h3 className="text-lg font-bold text-[#1b2a5e]">
-                  Verify Your Email Address
-                </h3>
-                <p className="text-xs text-gray-500">
-                  We will send a 6-digit One-Time Password (OTP) to authenticate
-                  your session.
+
+                <h2
+                  id="step-heading"
+                  ref={stepHeadingRef}
+                  tabIndex={-1}
+                  className="text-xl font-bold text-[#162f6a]  sm:text-2xl"
+                >
+                  Email Address Verification
+                </h2>
+
+                <p className="mt-2 text-sm leading-6 text-gray-600">
+                  Enter your email address. A one-time password (OTP) will be
+                  sent to verify your email.
                 </p>
               </div>
 
-              <div>
-                <label className={labelClass}>
-                  Email Address <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => {
-                      setEmail(e.target.value);
-                      if (fieldErrors.email) clearFieldError("email");
-                    }}
-                    onBlur={(e) => {
-                      const err = validateEmail(e.target.value);
-                      if (err) setFieldError("email", err);
-                    }}
-                    className={`${inputClass} pl-10 ${errClass("email")}`}
-                    placeholder="you@example.com"
-                    required
-                    disabled={loading || !!otpToken}
-                  />
-                </div>
-                <FieldError name="email" />
-              </div>
+              <div className="space-y-5">
+                <div>
+                  <label htmlFor="email" className={labelClass}>
+                    Email Address <Required />
+                  </label>
 
-              {!otpToken ? (
-                <button
-                  onClick={handleSendOtp}
-                  disabled={loading || !email || !email.includes("@")}
-                  className="w-full flex items-center justify-center gap-2 bg-[#1b2a5e] hover:bg-[#2c428c] text-white font-bold py-2.5 px-4 rounded-lg text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-sm"
-                >
-                  {loading ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Sending OTP...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Send className="w-4 h-4" />
-                      <span>Send Verification OTP</span>
-                    </>
-                  )}
-                </button>
-              ) : (
-                <div className="space-y-4 pt-4 border-t border-gray-100">
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label className={labelClass}>
-                        Enter 6-Digit OTP <span className="text-red-500">*</span>
-                      </label>
-                      <span className="text-xs font-semibold text-emerald-600 inline-flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        OTP Sent!
-                      </span>
-                    </div>
-                    <input
-                      type="text"
-                      value={otp}
-                      onChange={(e) => {
-                        setOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
-                        if (fieldErrors.otp) clearFieldError("otp");
-                      }}
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      className={`w-full px-3.5 py-2.5 bg-gray-50 border rounded-lg tracking-[0.5em] text-center text-lg font-bold text-[#1b2a5e] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a5e]/20 focus:border-[#1b2a5e] ${
-                        fieldErrors.otp ? "border-red-400" : "border-gray-300"
-                      }`}
-                      placeholder="••••••"
-                      maxLength={6}
+                  <div className="relative">
+                    <Mail
+                      className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500"
+                      aria-hidden="true"
                     />
-                    <FieldError name="otp" />
+
+                    <input
+                      {...{
+                        id: "email",
+                        "aria-invalid": fieldErrors.email ? "true" : "false",
+                        "aria-describedby": fieldErrors.email
+                          ? "email-error"
+                          : "email-help",
+                      }}
+                      type="email"
+                      value={email}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+
+                        if (fieldErrors.email) {
+                          clearFieldError("email");
+                        }
+                      }}
+                      onBlur={(e) => {
+                        const error = validateEmail(e.target.value);
+
+                        if (error) setFieldError("email", error);
+                      }}
+                      disabled={loading || !!otpToken}
+                      required
+                      autoComplete="email"
+                      maxLength={254}
+                      className={`${inputClass} pl-10 ${errorClass("email")}`}
+                      placeholder="Enter your email address"
+                    />
                   </div>
 
+                  {!fieldErrors.email && (
+                    <p id="email-help" className="mt-1.5 text-xs text-gray-600">
+                      Example: name@example.com
+                    </p>
+                  )}
+
+                  <FieldError name="email" />
+                </div>
+
+                {!otpToken ? (
                   <button
-                    onClick={handleVerifyOtp}
-                    disabled={loading || otp.length !== 6}
-                    className="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-lg text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-sm"
+                    type="button"
+                    onClick={handleSendOtp}
+                    disabled={loading || !email.trim()}
+                    className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-md bg-[#162f6a] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-[#214aab] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#162f6a] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {loading ? (
                       <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Verifying OTP...</span>
+                        <Loader2
+                          className="h-4 w-4 animate-spin"
+                          aria-hidden="true"
+                        />
+                        Sending OTP...
                       </>
                     ) : (
                       <>
-                        <CheckCircle2 className="w-4 h-4" />
-                        <span>Verify & Proceed</span>
+                        <Send className="h-4 w-4" aria-hidden="true" />
+                        Send Verification OTP
                       </>
                     )}
                   </button>
-                </div>
-              )}
-            </div>
-          )}
+                ) : (
+                  <div className="space-y-5 border-t border-gray-200 pt-5">
+                    <div className="rounded-md border border-green-300 bg-green-50 p-3">
+                      <div className="flex items-start gap-2">
+                        <CheckCircle2
+                          className="mt-0.5 h-4 w-4 shrink-0 text-green-700"
+                          aria-hidden="true"
+                        />
 
-          {/* ================================================= */}
-          {/* STEP 2: Contact & Address Details                 */}
-          {/* ================================================= */}
-          {step === 2 && (
-            <form onSubmit={handleNext} className="space-y-6">
-              <div className="flex items-center justify-between border-b border-gray-200 pb-3">
-                <h3 className="text-base font-bold text-[#1b2a5e] flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-[#1b2a5e]" />
-                  <span>Contact & Residential Address</span>
-                </h3>
-                <span className="text-xs text-gray-500">
-                  <span className="text-red-500 font-bold">*</span> Mandatory
-                  fields
-                </span>
-              </div>
+                        <div>
+                          <p className="text-sm font-bold text-green-800">
+                            Verification OTP Sent
+                          </p>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label className={labelClass}>
-                    Verified E-mail <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={email}
-                    readOnly
-                    className="w-full px-3.5 py-2.5 bg-gray-100 border border-gray-200 rounded-lg text-sm text-gray-600 font-medium cursor-not-allowed"
-                  />
-                </div>
-                <div>
-                  <label className={labelClass}>
-                    Mobile Number <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    name="mobile_no"
-                    value={formData.mobile_no}
-                    placeholder="Enter 10-digit mobile"
-                    required
-                    maxLength={10}
-                    inputMode="numeric"
-                    className={`${inputClass} ${errClass("mobile_no")}`}
-                    onChange={handleChange}
-                    onBlur={(e) => {
-                      const err = validateMobile(e.target.value);
-                      if (err) setFieldError("mobile_no", err);
-                    }}
-                  />
-                  <FieldError name="mobile_no" />
-                </div>
-                <div>
-                  <label className={labelClass}>Landline Number</label>
-                  <input
-                    type="text"
-                    name="landline_no"
-                    value={formData.landline_no}
-                    placeholder="Optional"
-                    className={`${inputClass} ${errClass("landline_no")}`}
-                    onChange={handleChange}
-                    onBlur={(e) => {
-                      const err = validateLandline(e.target.value);
-                      if (err) setFieldError("landline_no", err);
-                    }}
-                  />
-                  <FieldError name="landline_no" />
-                </div>
-              </div>
+                          <p className="mt-1 break-all text-xs text-green-800">
+                            Please check your email for the 6-digit verification
+                            code.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label className={labelClass}>Address Line 1</label>
-                  <input
-                    type="text"
-                    name="address_line1"
-                    value={formData.address_line1}
-                    placeholder="House / Flat / Building"
-                    className={inputClass}
-                    onChange={handleChange}
-                  />
-                </div>
-                <div>
-                  <label className={labelClass}>Address Line 2</label>
-                  <input
-                    type="text"
-                    name="address_line2"
-                    value={formData.address_line2}
-                    placeholder="Street / Sector / Area"
-                    className={inputClass}
-                    onChange={handleChange}
-                  />
-                </div>
-                <div>
-                  <label className={labelClass}>Address Line 3</label>
-                  <input
-                    type="text"
-                    name="address_line3"
-                    value={formData.address_line3}
-                    placeholder="Landmark (Optional)"
-                    className={inputClass}
-                    onChange={handleChange}
-                  />
-                </div>
-              </div>
+                    <div>
+                      <label htmlFor="otp" className={labelClass}>
+                        Enter 6-Digit OTP <Required />
+                      </label>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label className={labelClass}>
-                    State <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    value={formData.state_id}
-                    onChange={handleStateChange}
-                    required
-                    className={`${inputClass} ${errClass("state_id")}`}
-                  >
-                    <option value="">Select State</option>
-                    {states.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.state_name}
-                      </option>
-                    ))}
-                  </select>
-                  <FieldError name="state_id" />
-                </div>
-                <div>
-                  <label className={labelClass}>
-                    District <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    value={formData.district_id}
-                    onChange={handleDistrictChange}
-                    required
-                    disabled={!formData.state_id}
-                    className={`${inputClass} ${errClass("district_id")}`}
-                  >
-                    <option value="">Select District</option>
-                    {districts.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.district_name}
-                      </option>
-                    ))}
-                  </select>
-                  <FieldError name="district_id" />
-                </div>
-                <div>
-                  <label className={labelClass}>
-                    PIN Code <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    name="pincode"
-                    value={formData.pincode}
-                    placeholder="6-digit PIN"
-                    required
-                    maxLength={6}
-                    inputMode="numeric"
-                    className={`${inputClass} ${errClass("pincode")}`}
-                    onChange={handleChange}
-                    onBlur={(e) => {
-                      const err = validatePincode(e.target.value);
-                      if (err) setFieldError("pincode", err);
-                    }}
-                  />
-                  <FieldError name="pincode" />
-                </div>
-              </div>
+                      <input
+                        {...fieldA11y("otp")}
+                        type="text"
+                        value={otp}
+                        onChange={(e) => {
+                          setOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label className={labelClass}>
-                    City / Town <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    value={formData.city_id}
-                    onChange={handleCityChange}
-                    required
-                    disabled={!formData.district_id}
-                    className={`${inputClass} ${errClass("city_id")}`}
-                  >
-                    <option value="">Select City</option>
-                    {cities.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.city_name}
-                      </option>
-                    ))}
-                    <option value="0">Other</option>
-                  </select>
-                  <FieldError name="city_id" />
-                </div>
+                          if (fieldErrors.otp) {
+                            clearFieldError("otp");
+                          }
+                        }}
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={6}
+                        required
+                        className={`${inputClass} text-center text-lg font-bold tracking-[0.5em] ${errorClass("otp")}`}
+                        placeholder="000000"
+                        aria-label="Enter the six digit verification OTP"
+                      />
 
-                {formData.city_id === "0" && (
-                  <div className="md:col-span-2">
-                    <label className={labelClass}>
-                      Specify City Name <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      name="city_name"
-                      value={formData.city_name}
-                      onChange={handleChange}
-                      required
-                      className={`${inputClass} ${errClass("city_name")}`}
-                      placeholder="Enter your city or town name"
-                    />
-                    <FieldError name="city_name" />
+                      <FieldError name="otp" />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleVerifyOtp}
+                      disabled={loading || otp.length !== 6}
+                      className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-md bg-[#162f6a] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-[#214aab] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#162f6a] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {loading ? (
+                        <>
+                          <Loader2
+                            className="h-4 w-4 animate-spin"
+                            aria-hidden="true"
+                          />
+                          Verifying OTP...
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle2
+                            className="h-4 w-4"
+                            aria-hidden="true"
+                          />
+                          Verify & Proceed
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleChangeEmail}
+                      disabled={loading}
+                      className="min-h-[40px] w-full text-center text-sm font-semibold text-[#162f6a] underline underline-offset-4 hover:text-[#214aab] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#162f6a] focus-visible:ring-offset-2 disabled:opacity-50"
+                    >
+                      Change email address
+                    </button>
                   </div>
                 )}
               </div>
+            </section>
+          )}
 
-              <div className="flex items-center justify-between pt-6 border-t border-gray-200">
+          {/* STEP 2 */}
+          {step === 2 && (
+            <form
+              onSubmit={handleNext}
+              aria-labelledby="step-heading"
+              noValidate
+              className="space-y-7"
+            >
+              <div className="flex flex-col justify-between gap-2 border-b border-gray-200 pb-4 sm:flex-row sm:items-center">
+                <h2
+                  id="step-heading"
+                  ref={stepHeadingRef}
+                  tabIndex={-1}
+                  className="flex items-center gap-2 text-lg font-bold text-[#162f6a] outline-none focus-visible:ring-2 focus-visible:ring-[#162f6a]"
+                >
+                  <MapPin className="h-5 w-5" aria-hidden="true" />
+                  Contact & Residential Address
+                </h2>
+
+                <p className="text-xs text-gray-600">
+                  Fields marked with <Required /> are mandatory.
+                </p>
+              </div>
+
+              {/* Contact */}
+              <section aria-label="Contact information">
+                <div className="mb-4">
+                  <h3 className="text-sm font-bold text-gray-800">
+                    Contact Information
+                  </h3>
+                  <p className="mt-1 text-xs text-gray-600">
+                    Provide your verified email and contact details.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+                  <div>
+                    <label htmlFor="verified-email" className={labelClass}>
+                      Verified Email Address
+                    </label>
+
+                    <input
+                      id="verified-email"
+                      type="email"
+                      value={email}
+                      readOnly
+                      aria-readonly="true"
+                      className={`${inputClass} bg-gray-100`}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="mobile_no" className={labelClass}>
+                      Mobile Number <Required />
+                    </label>
+
+                    <input
+                      {...fieldA11y("mobile_no")}
+                      type="tel"
+                      name="mobile_no"
+                      value={formData.mobile_no}
+                      onChange={handleChange}
+                      onBlur={(e) => {
+                        const error = validateMobile(e.target.value);
+                        if (error) setFieldError("mobile_no", error);
+                      }}
+                      maxLength={10}
+                      inputMode="numeric"
+                      autoComplete="tel-national"
+                      required
+                      className={`${inputClass} ${errorClass("mobile_no")}`}
+                      placeholder="10-digit mobile number"
+                    />
+
+                    <FieldError name="mobile_no" />
+                  </div>
+
+                  <div>
+                    <label htmlFor="landline_no" className={labelClass}>
+                      Landline Number
+                    </label>
+
+                    <input
+                      {...fieldA11y("landline_no")}
+                      type="tel"
+                      name="landline_no"
+                      value={formData.landline_no}
+                      onChange={handleChange}
+                      onBlur={(e) => {
+                        const error = validateLandline(e.target.value);
+                        if (error) setFieldError("landline_no", error);
+                      }}
+                      autoComplete="tel"
+                      className={`${inputClass} ${errorClass("landline_no")}`}
+                      placeholder="Optional"
+                    />
+
+                    <FieldError name="landline_no" />
+                  </div>
+                </div>
+              </section>
+
+              {/* Address */}
+              <section aria-label="Residential address">
+                <div className="mb-4">
+                  <h3 className="text-sm font-bold text-gray-800">
+                    Residential Address
+                  </h3>
+                  <p className="mt-1 text-xs text-gray-600">
+                    Enter your complete residential address.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+                  {[
+                    [
+                      "address_line1",
+                      "Address Line 1",
+                      "House / Flat / Building",
+                    ],
+                    [
+                      "address_line2",
+                      "Address Line 2",
+                      "Street / Sector / Area",
+                    ],
+                    ["address_line3", "Address Line 3", "Landmark (Optional)"],
+                  ].map(([name, label, placeholder]) => (
+                    <div key={name}>
+                      <label htmlFor={name} className={labelClass}>
+                        {label}
+                      </label>
+
+                      <input
+                        id={name}
+                        type="text"
+                        name={name}
+                        value={formData[name]}
+                        onChange={handleChange}
+                        autoComplete="street-address"
+                        className={inputClass}
+                        placeholder={placeholder}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {/* Location */}
+              <section aria-label="Location details">
+                <div className="mb-4">
+                  <h3 className="text-sm font-bold text-gray-800">
+                    Location Details
+                  </h3>
+                  <p className="mt-1 text-xs text-gray-600">
+                    Select your state, district and city.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+                  <div>
+                    <label htmlFor="state_id" className={labelClass}>
+                      State <Required />
+                    </label>
+
+                    <select
+                      {...fieldA11y("state_id")}
+                      name="state_id"
+                      value={formData.state_id}
+                      onChange={handleStateChange}
+                      required
+                      className={`${inputClass} ${errorClass("state_id")}`}
+                    >
+                      <option value="">Select State</option>
+
+                      {states.map((state) => (
+                        <option key={state.id} value={state.id}>
+                          {state.state_name}
+                        </option>
+                      ))}
+                    </select>
+
+                    <FieldError name="state_id" />
+                  </div>
+
+                  <div>
+                    <label htmlFor="district_id" className={labelClass}>
+                      District <Required />
+                    </label>
+
+                    <select
+                      {...fieldA11y("district_id")}
+                      name="district_id"
+                      value={formData.district_id}
+                      onChange={handleDistrictChange}
+                      disabled={!formData.state_id}
+                      required
+                      className={`${inputClass} ${errorClass("district_id")}`}
+                    >
+                      <option value="">Select District</option>
+
+                      {districts.map((district) => (
+                        <option key={district.id} value={district.id}>
+                          {district.district_name}
+                        </option>
+                      ))}
+                    </select>
+
+                    <FieldError name="district_id" />
+                  </div>
+
+                  <div>
+                    <label htmlFor="pincode" className={labelClass}>
+                      PIN Code <Required />
+                    </label>
+
+                    <input
+                      {...fieldA11y("pincode")}
+                      type="text"
+                      name="pincode"
+                      value={formData.pincode}
+                      onChange={handleChange}
+                      onBlur={(e) => {
+                        const error = validatePincode(e.target.value);
+                        if (error) setFieldError("pincode", error);
+                      }}
+                      maxLength={6}
+                      inputMode="numeric"
+                      autoComplete="postal-code"
+                      required
+                      placeholder="6-digit PIN Code"
+                      className={`${inputClass} ${errorClass("pincode")}`}
+                    />
+
+                    <FieldError name="pincode" />
+                  </div>
+
+                  <div>
+                    <label htmlFor="city_id" className={labelClass}>
+                      City / Town <Required />
+                    </label>
+
+                    <select
+                      {...fieldA11y("city_id")}
+                      name="city_id"
+                      value={formData.city_id}
+                      onChange={handleCityChange}
+                      disabled={!formData.district_id}
+                      required
+                      className={`${inputClass} ${errorClass("city_id")}`}
+                    >
+                      <option value="">Select City</option>
+
+                      {cities.map((city) => (
+                        <option key={city.id} value={city.id}>
+                          {city.city_name}
+                        </option>
+                      ))}
+
+                      <option value="0">Other</option>
+                    </select>
+
+                    <FieldError name="city_id" />
+                  </div>
+
+                  {formData.city_id === "0" && (
+                    <div className="md:col-span-1 lg:col-span-2">
+                      <label htmlFor="city_name" className={labelClass}>
+                        Specify City Name <Required />
+                      </label>
+
+                      <input
+                        {...fieldA11y("city_name")}
+                        type="text"
+                        name="city_name"
+                        value={formData.city_name}
+                        onChange={handleChange}
+                        required
+                        className={`${inputClass} ${errorClass("city_name")}`}
+                        placeholder="Enter your city or town name"
+                      />
+
+                      <FieldError name="city_name" />
+                    </div>
+                  )}
+                </div>
+              </section>
+
+              {/* Actions */}
+              <div className="flex flex-col-reverse justify-between gap-3 border-t border-gray-200 pt-6 sm:flex-row">
                 <button
                   type="button"
                   onClick={handlePrevious}
-                  className="inline-flex items-center gap-2 text-[#1b2a5e] border border-[#1b2a5e]/30 hover:bg-[#d2dfff]/30 font-semibold px-5 py-2.5 rounded-lg text-sm transition-colors cursor-pointer"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border border-[#162f6a] px-5 py-2.5 text-sm font-bold text-[#162f6a] transition-colors hover:bg-[#eef2fa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#162f6a] focus-visible:ring-offset-2"
                 >
-                  <ArrowLeft className="w-4 h-4" /> Previous
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  Previous
                 </button>
+
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 bg-[#1b2a5e] hover:bg-[#2c428c] text-white font-bold px-6 py-2.5 rounded-lg text-sm transition-colors cursor-pointer shadow-sm"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-[#162f6a] px-7 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#214aab] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#162f6a] focus-visible:ring-offset-2"
                 >
-                  Next Step <ArrowRight className="w-4 h-4" />
+                  Next Step
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             </form>
           )}
 
-          {/* ================================================= */}
-          {/* STEP 3: Personal Identity & Complaint Details     */}
-          {/* ================================================= */}
+          {/* STEP 3 */}
           {step === 3 && (
-            <form onSubmit={handleFullSubmit} className="space-y-8">
-              {/* Section 3A: Personal & Identity Details */}
-              <div className="space-y-4">
-                <h3 className="text-base font-bold text-[#1b2a5e] border-b border-gray-200 pb-2.5 flex items-center gap-2">
-                  <UserCheck className="w-4 h-4 text-[#1b2a5e]" />
-                  <span>Personal & Identity Verification</span>
-                </h3>
+            <form
+              onSubmit={handleFullSubmit}
+              aria-labelledby="step-heading"
+              noValidate
+              className="space-y-8"
+            >
+              {/* Personal Details */}
+              <section className="space-y-5">
+                <div>
+                  <h2
+                    id="step-heading"
+                    ref={stepHeadingRef}
+                    tabIndex={-1}
+                    className={
+                      sectionHeadingClass +
+                      " outline-none focus-visible:ring-2 focus-visible:ring-[#162f6a]"
+                    }
+                  >
+                    <UserCheck className="h-5 w-5" aria-hidden="true" />
+                    Personal & Identity Verification
+                  </h2>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <p className="mt-2 text-xs text-gray-600">
+                    Provide your personal information and valid identity proof.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
                   <div>
-                    <label className={labelClass}>
-                      First Name <span className="text-red-500">*</span>
+                    <label htmlFor="first_name" className={labelClass}>
+                      First Name <Required />
                     </label>
+
                     <input
+                      {...fieldA11y("first_name")}
                       type="text"
                       name="first_name"
                       value={formData.first_name}
-                      placeholder="First Name"
-                      required
-                      className={`${inputClass} ${errClass("first_name")}`}
                       onChange={handleChange}
+                      required
+                      autoComplete="given-name"
+                      className={`${inputClass} ${errorClass("first_name")}`}
+                      placeholder="Enter first name"
                     />
+
                     <FieldError name="first_name" />
                   </div>
+
                   <div>
-                    <label className={labelClass}>Middle Name</label>
+                    <label htmlFor="middle_name" className={labelClass}>
+                      Middle Name
+                    </label>
+
                     <input
+                      id="middle_name"
                       type="text"
                       name="middle_name"
                       value={formData.middle_name}
-                      placeholder="Optional"
-                      className={inputClass}
                       onChange={handleChange}
+                      autoComplete="additional-name"
+                      className={inputClass}
+                      placeholder="Optional"
                     />
                   </div>
+
                   <div>
-                    <label className={labelClass}>
-                      Last Name <span className="text-red-500">*</span>
+                    <label htmlFor="last_name" className={labelClass}>
+                      Last Name <Required />
                     </label>
+
                     <input
+                      {...fieldA11y("last_name")}
                       type="text"
                       name="last_name"
                       value={formData.last_name}
-                      placeholder="Last Name"
-                      required
-                      className={`${inputClass} ${errClass("last_name")}`}
                       onChange={handleChange}
+                      required
+                      autoComplete="family-name"
+                      className={`${inputClass} ${errorClass("last_name")}`}
+                      placeholder="Enter last name"
                     />
+
                     <FieldError name="last_name" />
                   </div>
 
                   <div>
-                    <label className={labelClass}>
-                      Gender <span className="text-red-500">*</span>
+                    <label htmlFor="gender" className={labelClass}>
+                      Gender <Required />
                     </label>
+
                     <select
+                      id="gender"
                       name="gender"
                       value={formData.gender}
+                      onChange={handleChange}
                       required
                       className={inputClass}
-                      onChange={handleChange}
                     >
                       <option value="Male">Male</option>
                       <option value="Female">Female</option>
@@ -962,135 +1532,202 @@ const Registration = () => {
                   </div>
 
                   <div>
-                    <label className={labelClass}>
-                      Date of Birth <span className="text-red-500">*</span>
+                    <label htmlFor="dob" className={labelClass}>
+                      Date of Birth <Required />
                     </label>
+
                     <input
+                      {...fieldA11y("dob")}
                       type="date"
                       name="dob"
                       value={formData.dob}
-                      required
-                      max={new Date().toISOString().split("T")[0]}
-                      className={`${inputClass} ${errClass("dob")}`}
+                      max={getLocalDate()}
                       onChange={handleChange}
                       onBlur={(e) => {
-                        const err = validateDOB(e.target.value);
-                        if (err) setFieldError("dob", err);
+                        const error = validateDOB(e.target.value);
+                        if (error) setFieldError("dob", error);
                       }}
+                      required
+                      autoComplete="bday"
+                      className={`${inputClass} ${errorClass("dob")}`}
                     />
+
                     <FieldError name="dob" />
                   </div>
 
                   <div>
-                    <label className={labelClass}>
-                      Identity Type <span className="text-red-500">*</span>
+                    <label htmlFor="id_type" className={labelClass}>
+                      Identity Type <Required />
                     </label>
+
                     <select
+                      id="id_type"
                       name="id_type"
                       value={formData.id_type}
-                      required
-                      className={inputClass}
                       onChange={(e) => {
-                        setFormData({ ...formData, id_type: e.target.value, id_number: "" });
+                        setFormData((prev) => ({
+                          ...prev,
+                          id_type: e.target.value,
+                          id_number: "",
+                        }));
+
                         clearFieldError("id_number");
                       }}
+                      required
+                      className={inputClass}
                     >
                       <option value="Adhar Number">Aadhaar Number</option>
                       <option value="PAN Number">PAN Number</option>
                       <option value="Passport Number">Passport Number</option>
-                      <option value="VoterID Number">VoterID Number</option>
+                      <option value="VoterID Number">Voter ID Number</option>
                       <option value="Employee ID">Employee ID</option>
                     </select>
                   </div>
 
-                  <div className="md:col-span-3">
-                    <label className={labelClass}>
-                      {formData.id_type} <span className="text-red-500">*</span>
+                  <div className="md:col-span-2 lg:col-span-3">
+                    <label htmlFor="id_number" className={labelClass}>
+                      {formData.id_type} <Required />
                     </label>
+
                     <input
+                      {...fieldA11y("id_number")}
                       type="text"
                       name="id_number"
                       value={formData.id_number}
-                      placeholder={`Enter your ${formData.id_type}`}
-                      required
-                      className={`${inputClass} ${errClass("id_number")}`}
                       onChange={handleChange}
                       onBlur={(e) => {
-                        const err = validateIdNumber(formData.id_type, e.target.value);
-                        if (err) setFieldError("id_number", err);
+                        const error = validateIdNumber(
+                          formData.id_type,
+                          e.target.value,
+                        );
+
+                        if (error) setFieldError("id_number", error);
                       }}
+                      required
+                      autoComplete="off"
+                      className={`${inputClass} ${errorClass("id_number")}`}
+                      placeholder={`Enter your ${formData.id_type}`}
                     />
+
                     <FieldError name="id_number" />
                   </div>
 
-                  {/* ID Photo Upload */}
-                  <div className="md:col-span-3">
+                  {/* ID Photo */}
+                  <div className="md:col-span-2 lg:col-span-3">
                     <label className={labelClass}>
-                      Upload ID Proof (JPG / PNG / PDF, max 1MB){" "}
-                      <span className="text-red-500">*</span>
+                      Upload Identity Proof <Required />
                     </label>
+
+                    <p className="mb-3 text-xs text-gray-600">
+                      Accepted formats: JPG, JPEG, PNG and PDF. Maximum file
+                      size: 1 MB.
+                    </p>
+
                     {!idPhoto ? (
-                      <label
-                        className={`flex flex-col items-center justify-center border-2 border-dashed rounded-lg p-4 transition-all cursor-pointer ${
+                      <div
+                        className={`rounded-md border-2 border-dashed p-5 text-center transition-colors ${
                           fieldErrors.id_photo
-                            ? "border-red-400 bg-red-50/40"
-                            : "border-gray-300 hover:border-[#1b2a5e] bg-gray-50 hover:bg-[#d2dfff]/20"
+                            ? "border-red-600 bg-red-50"
+                            : "border-gray-400 bg-gray-50 hover:border-[#162f6a] hover:bg-blue-50/30"
                         }`}
                       >
-                        <Upload className="w-5 h-5 text-[#1b2a5e] mb-1" />
-                        <span className="text-xs font-bold text-[#1b2a5e]">
-                          Click to upload ID document
-                        </span>
-                        <span className="text-[11px] text-gray-500 mt-0.5">
-                          Supported: JPG, PNG, PDF (Max 1MB)
-                        </span>
+                        <Upload
+                          className="mx-auto mb-2 h-7 w-7 text-[#162f6a]"
+                          aria-hidden="true"
+                        />
+
+                        <label
+                          htmlFor="id-photo-upload"
+                          className="inline-flex min-h-[40px] cursor-pointer items-center justify-center rounded-md border border-[#162f6a] bg-white px-4 py-2 text-sm font-bold text-[#162f6a] hover:bg-[#eef2fa] focus-within:ring-2 focus-within:ring-[#162f6a] focus-within:ring-offset-2"
+                        >
+                          Choose Identity Document
+                        </label>
+
                         <input
+                          id="id-photo-upload"
                           type="file"
-                          accept="image/*,.pdf"
+                          accept=".jpg,.jpeg,.png,.pdf"
+                          className="sr-only"
+                          aria-invalid={fieldErrors.id_photo ? "true" : "false"}
+                          aria-describedby={
+                            fieldErrors.id_photo
+                              ? "id_photo-error"
+                              : "id-photo-help"
+                          }
                           onChange={(e) =>
                             handleFileChange(
                               e,
                               setIdPhoto,
-                              ["image/jpeg", "image/png", "application/pdf", ".jpg", ".png", ".pdf"],
+                              [
+                                "image/jpeg",
+                                "image/png",
+                                "application/pdf",
+                                ".jpg",
+                                ".jpeg",
+                                ".png",
+                                ".pdf",
+                              ],
                               1,
                               "ID Proof",
                               "id_photo",
                             )
                           }
-                          className="hidden"
                         />
-                      </label>
+
+                        <p
+                          id="id-photo-help"
+                          className="mt-2 text-xs text-gray-600"
+                        >
+                          JPG, JPEG, PNG or PDF (Maximum 1 MB)
+                        </p>
+                      </div>
                     ) : (
                       <FileChip
                         file={idPhoto}
-                        label="ID Proof"
-                        onRemove={() => setIdPhoto(null)}
+                        label="Identity Proof"
+                        removeId="remove-id-photo"
+                        onRemove={() => {
+                          setIdPhoto(null);
+                          clearFieldError("id_photo");
+                          setLiveMessage("Identity document removed.");
+                        }}
                       />
                     )}
+
                     <FieldError name="id_photo" />
                   </div>
                 </div>
-              </div>
+              </section>
 
-              {/* Section 3B: Complaint Details */}
-              <div className="space-y-4">
-                <h3 className="text-base font-bold text-[#1b2a5e] border-b border-gray-200 pb-2.5 flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-[#1b2a5e]" />
-                  <span>Complaint & Disclosure Details</span>
-                </h3>
+              {/* Complaint Details */}
+              <section className="space-y-5">
+                <div>
+                  <SectionHeading icon={FileText}>
+                    Complaint & Disclosure Details
+                  </SectionHeading>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <p className="mt-2 text-xs text-gray-600">
+                    Provide the relevant information regarding the disclosure
+                    and complaint.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                   <div>
-                    <label className={labelClass}>
-                      Eligibility of Whistleblower{" "}
-                      <span className="text-red-500">*</span>
+                    <label
+                      htmlFor="eligibility_of_whistle_blower"
+                      className={labelClass}
+                    >
+                      Eligibility of Whistleblower <Required />
                     </label>
+
                     <select
+                      id="eligibility_of_whistle_blower"
                       name="eligibility_of_whistle_blower"
                       value={formData.eligibility_of_whistle_blower}
+                      onChange={handleChange}
                       required
                       className={inputClass}
-                      onChange={handleChange}
                     >
                       <option value="Employee">Employee</option>
                       <option value="Director of the Corporation">
@@ -1103,122 +1740,184 @@ const Registration = () => {
                   </div>
 
                   <div>
-                    <label className={labelClass}>
-                      SR Number <span className="text-red-500">*</span>
+                    <label htmlFor="sr_number" className={labelClass}>
+                      SR Number <Required />
                     </label>
+
                     <input
+                      {...fieldA11y("sr_number")}
                       type="text"
                       name="sr_number"
                       value={formData.sr_number}
-                      placeholder="Enter SR Number"
-                      required
-                      className={`${inputClass} ${errClass("sr_number")}`}
                       onChange={handleChange}
+                      required
+                      className={`${inputClass} ${errorClass("sr_number")}`}
+                      placeholder="Enter SR Number"
                     />
+
                     <FieldError name="sr_number" />
                   </div>
 
                   <div>
-                    <label className={labelClass}>
-                      Vigilance Angle <span className="text-red-500">*</span>
+                    <label
+                      htmlFor="determinationof_vigilance_angle_id"
+                      className={labelClass}
+                    >
+                      Vigilance Angle <Required />
                     </label>
+
                     <select
+                      {...fieldA11y("determinationof_vigilance_angle_id")}
                       name="determinationof_vigilance_angle_id"
                       value={formData.determinationof_vigilance_angle_id}
-                      required
-                      className={`${inputClass} ${errClass("determinationof_vigilance_angle_id")}`}
                       onChange={handleChange}
+                      required
+                      className={`${inputClass} ${errorClass("determinationof_vigilance_angle_id")}`}
                     >
                       <option value="">Select Vigilance Angle</option>
+
                       {angles.map((angle) => (
                         <option key={angle.id} value={angle.id}>
                           {angle.name}
                         </option>
                       ))}
                     </select>
+
                     <FieldError name="determinationof_vigilance_angle_id" />
                   </div>
 
                   <div>
-                    <label className={labelClass}>
-                      Disclosure Against <span className="text-red-500">*</span>
+                    <label htmlFor="disclosure_against" className={labelClass}>
+                      Disclosure Against <Required />
                     </label>
+
                     <select
+                      {...fieldA11y("disclosure_against")}
                       name="disclosure_against"
                       value={formData.disclosure_against}
-                      required
-                      className={`${inputClass} ${errClass("disclosure_against")}`}
                       onChange={handleChange}
+                      required
+                      className={`${inputClass} ${errorClass("disclosure_against")}`}
                     >
                       <option value="">Select Disclosure Against</option>
-                      {disclosures.map((d) => (
-                        <option key={d.id} value={d.id}>
-                          {d.name}
+
+                      {disclosures.map((disclosure) => (
+                        <option key={disclosure.id} value={disclosure.id}>
+                          {disclosure.name}
                         </option>
                       ))}
                     </select>
+
                     <FieldError name="disclosure_against" />
                   </div>
 
+                  {/* Complaint Description */}
                   <div className="md:col-span-2">
-                    <label className={labelClass}>
-                      Complaint Description{" "}
-                      <span className="text-red-500">*</span>
+                    <label
+                      htmlFor="complaint_description"
+                      className={labelClass}
+                    >
+                      Complaint Description <Required />
                     </label>
+
                     <textarea
+                      {...fieldA11y("complaint_description")}
                       name="complaint_description"
                       value={formData.complaint_description}
-                      placeholder="Describe the incident, dates, and relevant facts in detail..."
-                      required
-                      rows="3"
-                      className={`${inputClass} ${errClass("complaint_description")}`}
                       onChange={handleChange}
+                      rows={5}
+                      maxLength={10000}
+                      required
+                      className={`${inputClass} min-h-[130px] resize-y ${errorClass("complaint_description")}`}
+                      placeholder="Describe the incident, dates, location and relevant facts in detail..."
                     />
-                    <div className="flex items-center justify-between mt-1">
+
+                    <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
                       <FieldError name="complaint_description" />
-                      <span className="text-[11px] text-gray-400 ml-auto">
-                        {formData.complaint_description.length} chars
+
+                      <span
+                        className="ml-auto text-xs text-gray-600"
+                        aria-live="polite"
+                        aria-atomic="true"
+                      >
+                        {formData.complaint_description.length} / 10000
+                        characters
                       </span>
                     </div>
+
+                    <p className="mt-1 text-xs text-gray-600">
+                      Minimum 20 characters required.
+                    </p>
                   </div>
 
+                  {/* Remarks */}
                   <div className="md:col-span-2">
-                    <label className={labelClass}>
-                      Remarks{" "}
-                      <span className="text-gray-400 font-normal normal-case">
+                    <label htmlFor="remarks" className={labelClass}>
+                      Additional Remarks
+                      <span className="ml-1 font-normal text-gray-500">
                         (Optional)
                       </span>
                     </label>
+
                     <textarea
+                      id="remarks"
                       name="remarks"
                       value={formData.remarks}
-                      placeholder="Any additional notes or context..."
-                      rows="2"
-                      className={inputClass}
                       onChange={handleChange}
+                      rows={3}
+                      maxLength={5000}
+                      className={`${inputClass} min-h-[90px] resize-y`}
+                      placeholder="Enter any additional notes or context..."
                     />
                   </div>
 
-                  {/* Supporting Document Upload */}
+                  {/* Supporting Document */}
                   <div className="md:col-span-2">
                     <label className={labelClass}>
-                      Supporting Complaint Document{" "}
-                      <span className="text-gray-400 font-normal normal-case">
-                        (PDF, max 1MB - Optional)
+                      Supporting Complaint Document
+                      <span className="ml-1 font-normal text-gray-500">
+                        (Optional)
                       </span>
                     </label>
+
+                    <p className="mb-3 text-xs text-gray-600">
+                      Upload supporting documents in PDF format. Maximum file
+                      size: 1 MB.
+                    </p>
+
                     {!complaintDoc ? (
-                      <label className="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 hover:border-[#1b2a5e] rounded-lg p-4 bg-gray-50 hover:bg-[#d2dfff]/20 transition-all cursor-pointer">
-                        <Upload className="w-5 h-5 text-[#1b2a5e] mb-1" />
-                        <span className="text-xs font-bold text-[#1b2a5e]">
-                          Click to upload supporting PDF
-                        </span>
-                        <span className="text-[11px] text-gray-500 mt-0.5">
-                          Supported: PDF only (Max 1MB)
-                        </span>
+                      <div
+                        className={`rounded-md border-2 border-dashed p-5 text-center transition-colors ${
+                          fieldErrors.complaint_document
+                            ? "border-red-600 bg-red-50"
+                            : "border-gray-400 bg-gray-50 hover:border-[#162f6a] hover:bg-blue-50/30"
+                        }`}
+                      >
+                        <Upload
+                          className="mx-auto mb-2 h-7 w-7 text-[#162f6a]"
+                          aria-hidden="true"
+                        />
+
+                        <label
+                          htmlFor="complaint-document-upload"
+                          className="inline-flex min-h-[40px] cursor-pointer items-center justify-center rounded-md border border-[#162f6a] bg-white px-4 py-2 text-sm font-bold text-[#162f6a] hover:bg-[#eef2fa] focus-within:ring-2 focus-within:ring-[#162f6a] focus-within:ring-offset-2"
+                        >
+                          Choose Supporting PDF
+                        </label>
+
                         <input
+                          id="complaint-document-upload"
                           type="file"
-                          accept=".pdf"
+                          accept=".pdf,application/pdf"
+                          className="sr-only"
+                          aria-invalid={
+                            fieldErrors.complaint_document ? "true" : "false"
+                          }
+                          aria-describedby={
+                            fieldErrors.complaint_document
+                              ? "complaint_document-error"
+                              : "complaint-document-help"
+                          }
                           onChange={(e) =>
                             handleFileChange(
                               e,
@@ -1229,43 +1928,84 @@ const Registration = () => {
                               "complaint_document",
                             )
                           }
-                          className="hidden"
                         />
-                      </label>
+
+                        <p
+                          id="complaint-document-help"
+                          className="mt-2 text-xs text-gray-600"
+                        >
+                          PDF only (Maximum 1 MB)
+                        </p>
+                      </div>
                     ) : (
                       <FileChip
                         file={complaintDoc}
-                        label="Complaint Document"
-                        onRemove={() => setComplaintDoc(null)}
+                        label="Supporting Document"
+                        removeId="remove-complaint-document"
+                        onRemove={() => {
+                          setComplaintDoc(null);
+                          clearFieldError("complaint_document");
+                          setLiveMessage("Supporting document removed.");
+                        }}
                       />
                     )}
+
                     <FieldError name="complaint_document" />
+                  </div>
+                </div>
+              </section>
+
+              {/* Confidentiality Note */}
+              <div className="border border-[#c5d1e5] bg-[#f4f7fc] p-4">
+                <div className="flex items-start gap-3">
+                  <ShieldCheck
+                    className="mt-0.5 h-5 w-5 shrink-0 text-[#162f6a]"
+                    aria-hidden="true"
+                  />
+
+                  <div>
+                    <h3 className="text-sm font-bold text-[#162f6a]">
+                      Confidentiality Notice
+                    </h3>
+
+                    <p className="mt-1 text-xs leading-5 text-gray-700">
+                      Please verify all information and uploaded documents
+                      before submitting. Your complaint will be processed
+                      according to the applicable departmental procedures.
+                    </p>
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between pt-6 border-t border-gray-200">
+              {/* Submit Actions */}
+              <div className="flex flex-col-reverse justify-between gap-3 border-t border-gray-200 pt-6 sm:flex-row">
                 <button
                   type="button"
                   onClick={handlePrevious}
-                  className="inline-flex items-center gap-2 text-[#1b2a5e] border border-[#1b2a5e]/30 hover:bg-[#d2dfff]/30 font-semibold px-5 py-2.5 rounded-lg text-sm transition-colors cursor-pointer"
+                  disabled={loading}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border border-[#162f6a] px-5 py-2.5 text-sm font-bold text-[#162f6a] transition-colors hover:bg-[#eef2fa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#162f6a] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <ArrowLeft className="w-4 h-4" /> Previous
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  Previous
                 </button>
+
                 <button
                   type="submit"
                   disabled={loading}
-                  className="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-8 py-2.5 rounded-lg text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-sm"
+                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-md bg-[#162f6a] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-[#214aab] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#162f6a] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:px-9"
                 >
                   {loading ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Submitting Complaint...</span>
+                      <Loader2
+                        className="h-4 w-4 animate-spin"
+                        aria-hidden="true"
+                      />
+                      Submitting Complaint...
                     </>
                   ) : (
                     <>
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span>Submit Complaint</span>
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                      Submit Complaint
                     </>
                   )}
                 </button>
@@ -1273,19 +2013,38 @@ const Registration = () => {
             </form>
           )}
 
-          {/* Footer Login Link */}
-          <div className="mt-8 pt-5 border-t border-gray-100 text-center text-xs text-gray-600">
-            Already registered?{" "}
-            <Link
-              to="/login"
-              className="text-[#1b2a5e] font-bold hover:underline"
-            >
-              Login here
-            </Link>
-          </div>
+          {/* Footer */}
+          <footer className="mt-9 border-t border-gray-200 pt-5">
+            <div className="flex flex-col items-center justify-between gap-3 text-center sm:flex-row sm:text-left">
+              <p className="text-xs text-gray-600">
+                Already registered?{" "}
+                <Link
+                  to="/login"
+                  className="font-bold text-[#162f6a] underline underline-offset-4 hover:text-[#214aab] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#162f6a] focus-visible:ring-offset-2"
+                >
+                  Login here
+                </Link>
+              </p>
+
+              <p className="flex items-center gap-1.5 text-xs text-gray-600">
+                <Lock
+                  className="h-3.5 w-3.5 text-green-700"
+                  aria-hidden="true"
+                />
+                Secure Government Portal
+              </p>
+            </div>
+
+            <div className="mt-4 border-t border-gray-100 pt-3 text-center">
+              <p className="text-[11px] leading-5 text-gray-500">
+                Please use the latest version of your browser for the best
+                experience. All rights reserved.
+              </p>
+            </div>
+          </footer>
         </div>
       </div>
-    </div>
+    </main>
   );
 };
 

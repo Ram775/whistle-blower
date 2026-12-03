@@ -1304,3 +1304,608 @@ body.low-contrast .ant-tooltip-arrow::before {
 body.low-contrast .ant-tooltip-inner * {
   color: #ffc107 !important;
 }
+
+
+
+
+/* ============================================================
+   GLOBAL ADDITIONS — REQUIRED FOR USERLIST & FUTURE COMPONENTS
+   ============================================================ */
+
+/* ---- PRIMARY COLOR UTILITY CLASSES (TOKEN-BASED) ---- */
+.text-primary-dark {
+  color: var(--color-primary-dark) !important;
+}
+.bg-primary-pale {
+  background-color: var(--color-primary-pale) !important;
+}
+.text-primary-blue {
+  color: var(--color-primary-blue) !important;
+}
+
+/* ---- TOUCH TARGET UTILITY (WCAG 2.5.5 — Min 44x44px) ---- */
+.touch-target {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---- GLOBAL FORM ELEMENTS INHERITANCE ---- */
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* ---- MEDIA ELEMENT SAFETY ---- */
+img,
+svg,
+video,
+canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+/* ---- REDUCED MOTION (ACCESSIBILITY) ---- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---- GLOBAL FOCUS RING (TOKEN-BASED) ---- */
+:focus-visible {
+  outline: 2px solid var(--color-primary-blue);
+  outline-offset: 2px;
+}
+
+body.high-contrast :focus-visible {
+  outline: 2px solid var(--color-accent-mustard);
+  outline-offset: 2px;
+}
+
+body.low-contrast :focus-visible {
+  outline: 2px solid var(--color-accent-mustard);
+  outline-offset: 2px;
+}
+
+/* ---- SKIP-TO-CONTENT FOCUSABLE UTILITY ---- */
+.sr-only-focusable:not(:focus):not(:focus-within) {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* ---- TABLE SEMANTIC ROLES (FOR DIV-BASED TABLES) ---- */
+.list-table-container {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.list-table-container [role="row"] {
+  display: grid;
+  width: 100%;
+  align-items: center;
+}
+
+/* ---- MODAL BACKDROP SAFETY (ANT DESIGN) ---- */
+.ant-modal-mask {
+  background-color: rgba(0, 0, 0, 0.45) !important;
+}
+.ant-modal-content {
+  border-radius: 8px;
+}
+
+
+/* ============================================================
+   SETTINGS — TABS & FIELDSET RESET
+   ============================================================ */
+
+/* Fieldset default border/padding remove (we style manually) */
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+legend {
+  padding: 0;
+}
+
+/* ---- TAB ACTIVE STATE (TOKEN-BASED) ---- */
+.tab-btn-active {
+  border-color: var(--color-primary-dark) !important;
+  color: var(--color-primary-dark) !important;
+}
+
+/* ---- ANIMATE-IN (FADE) — ensure reduced-motion respected ---- */
+@keyframes fadeInContent {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-in {
+  animation: fadeInContent 0.3s ease-in-out;
+}
+
+/* ---- FILE INPUT — HIDE NATIVE UI SAFELY ---- */
+input[type="file"].sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* ---- DISABLED STATE FOR FORM CONTROLS ---- */
+.form_input:disabled,
+.btn_primary:disabled {
+  background-color: var(--color-neutral-grey-01) !important;
+  cursor: not-allowed !important;
+  opacity: 0.7;
+}
+
+/* ---- DANGER BUTTON (RED) ---- */
+.btn_danger {
+  background-color: var(--color-accent-red);
+  color: #ffffff;
+}
+.btn_danger:hover {
+  background-color: #b02a37; /* darker red */
+}
+.btn_danger:disabled {
+  background-color: #f5a3a9;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+
+/* ============================================================
+   PROFILE / FORM ACCENT — ORANGE THEME
+   ============================================================ */
+
+/* Optional tokens (add inside @theme block if using Tailwind v4) */
+/*
+  --color-accent-orange-light: #fff7ed;
+  --color-accent-orange: #fb923c;
+  --color-accent-orange-dark: #ea580c;
+*/
+
+/* ---- FORM INPUT WITH ORANGE FOCUS (for Profile page) ---- */
+.form_input_orange:focus {
+  border-color: #fb923c !important;
+  box-shadow: 0 0 0 2px rgba(251, 146, 60, 0.3) !important;
+}
+
+/* ---- ORANGE ICON WRAPPER (profile header) ---- */
+.icon-circle-orange {
+  background-color: #fff7ed;
+  color: #ea580c;
+}
+
+/* ============================================================
+   LOGIN PAGE — GLOBAL CLASSES (SCOPED, SAFE FOR PRODUCTION)
+   ============================================================ */
+
+/* ---- Page wrapper ---- */
+.login-page-wrapper {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #f4f6f9;
+  padding: 0.75rem;
+}
+@media (min-width: 640px) {
+  .login-page-wrapper { padding: 1rem; }
+}
+@media (min-width: 768px) {
+  .login-page-wrapper { padding: 1.5rem; }
+}
+@media (min-width: 1024px) {
+  .login-page-wrapper { padding: 2rem; }
+}
+
+/* ---- Card layout ---- */
+.login-card-grid {
+  width: 100%;
+  max-width: 72rem; /* max-w-6xl */
+  background-color: #ffffff;
+  border-radius: 1rem;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1fr;
+  min-height: auto;
+}
+@media (min-width: 1024px) {
+  .login-card-grid {
+    grid-template-columns: 1fr 1fr;
+    min-height: 600px;
+  }
+}
+
+/* ---- Left panel (branding) ---- */
+.login-left-panel {
+  display: none;
+  background-color: #eeeeee;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2rem 1.5rem;
+  text-align: center;
+  border-bottom: 1px solid #e5e7eb;
+}
+@media (min-width: 640px) {
+  .login-left-panel {
+    display: flex;
+  }
+}
+@media (min-width: 640px) {
+  .login-left-panel { padding: 2.5rem; }
+}
+@media (min-width: 768px) {
+  .login-left-panel { padding: 3rem; }
+}
+@media (min-width: 1024px) {
+  .login-left-panel {
+    border-bottom: 0;
+    border-right: 1px solid #e5e7eb;
+    padding: 3rem 2rem;
+  }
+}
+@media (min-width: 1280px) {
+  .login-left-panel { padding: 3rem; }
+}
+
+/* ---- Right panel (form) ---- */
+.login-right-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  background-color: #ffffff;
+}
+@media (min-width: 640px) {
+  .login-right-panel { padding: 2.5rem 1.5rem; }
+}
+@media (min-width: 768px) {
+  .login-right-panel { padding: 3rem 2.5rem; }
+}
+@media (min-width: 1024px) {
+  .login-right-panel { padding: 3rem; }
+}
+@media (min-width: 1280px) {
+  .login-right-panel { padding: 3rem 4rem; }
+}
+
+/* ---- Login inputs (custom look) ---- */
+.login_input {
+  width: 100%;
+  height: 44px;
+  padding-left: 2.5rem;
+  padding-right: 0.75rem;
+  background-color: #eaf1fc;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  color: #1f2937;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.login_input::placeholder {
+  color: #9ca3af;
+}
+.login_input:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px #dbeafe;
+}
+.login_input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+@media (min-width: 640px) {
+  .login_input {
+    height: 48px;
+    font-size: 1rem;
+    padding-right: 1rem;
+  }
+}
+
+/* ---- Error state for login inputs ---- */
+.login_input.input-error {
+  border-color: #f87171;
+}
+.login_input.input-error:focus {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 2px #fee2e2;
+}
+
+/* ---- Password visibility toggle ---- */
+.login-toggle-password {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: 0.25rem;
+  line-height: 1;
+  border-radius: 0.25rem;
+}
+.login-toggle-password:focus-visible {
+  outline: 2px solid var(--color-primary-blue);
+  outline-offset: 2px;
+}
+
+/* ---- Submit button (login-specific blue) ---- */
+.login_submit_btn {
+  width: 100%;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background-color: #0754a0;
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border: 0;
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  transition: background-color 0.3s ease, box-shadow 0.3s ease;
+  cursor: pointer;
+}
+.login_submit_btn:hover:not(:disabled) {
+  background-color: #003b78;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+.login_submit_btn:disabled {
+  background-color: #93c5fd;
+  cursor: not-allowed;
+}
+.login_submit_btn:focus-visible {
+  outline: 2px solid var(--color-primary-blue);
+  outline-offset: 2px;
+}
+@media (min-width: 640px) {
+  .login_submit_btn {
+    height: 48px;
+    font-size: 1rem;
+  }
+}
+
+/* ---- High contrast mode support ---- */
+body.high-contrast .login_input {
+  background-color: #000000 !important;
+  color: var(--color-accent-mustard) !important;
+  border-color: var(--color-accent-mustard) !important;
+}
+body.high-contrast .login_submit_btn {
+  background-color: var(--color-accent-mustard) !important;
+  color: #000000 !important;
+}
+body.low-contrast .login_input {
+  background-color: var(--color-neutral-linen) !important;
+  color: var(--color-accent-mustard) !important;
+  border-color: var(--color-accent-mustard) !important;
+}
+
+/* ============================================================
+   OTP INPUT — LETTER SPACING UTILITY (SAFE)
+   ============================================================ */
+.otp-input-spacing {
+  letter-spacing: 0.4em;
+  font-weight: 600;
+}
+
+/* ============================================================
+   DASHBOARD OUTER CARD (LIGHT GREY BACKDROP)
+   ============================================================ */
+.dashboard-shell {
+  background-color: #f9fafb;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+/* ---- DANGER BUTTON (FOR PDF DOWNLOAD) ---- */
+.btn_danger {
+  background-color: var(--color-accent-red);
+  color: #ffffff;
+  border: 1px solid transparent;
+}
+.btn_danger:hover:not(:disabled) {
+  background-color: #b02a37;
+}
+.btn_danger:disabled {
+  background-color: #f5a3a9;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* ============================================================
+   STATUS BADGE COLOR UTILITIES
+   ============================================================ */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 0.25rem;
+}
+.status-badge-pending {
+  background-color: #fef9c3;
+  color: #854d0e;
+}
+.status-badge-processing {
+  background-color: #fef3c7;
+  color: #b45309;
+}
+.status-badge-disposed {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+
+/* ============================================================
+   DISCLOSURE DETAIL MANAGEMENT
+   Component-scoped styles
+   ============================================================ */
+
+.disclosure-page {
+  width: 100%;
+  min-width: 0;
+}
+
+.disclosure-page__header {
+  min-height: 64px;
+}
+
+.disclosure-page__content {
+  min-width: 0;
+}
+
+.disclosure-page__mobile-card {
+  min-width: 0;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.disclosure-page__mobile-card:hover {
+  border-color: #cbd5e1;
+}
+
+.disclosure-page__delete-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.disclosure-page__icon-btn {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.disclosure-page__icon-btn:hover {
+  background-color: #f3f4f6;
+}
+
+.disclosure-page__icon-btn:focus-visible {
+  outline: 2px solid var(--color-primary-blue);
+  outline-offset: 2px;
+}
+
+.disclosure-page__form {
+  width: 100%;
+}
+
+.disclosure-page__form input:focus,
+.disclosure-page__form select:focus {
+  outline: none;
+  border-color: var(--color-primary-light);
+  box-shadow: 0 0 0 2px var(--color-primary-sky);
+}
+
+.disclosure-page__form input:disabled,
+.disclosure-page__form select:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+/* Responsive adjustments */
+@media (max-width: 640px) {
+  .disclosure-page__header {
+    padding: 1rem;
+  }
+
+  .disclosure-page__content {
+    padding: 0.875rem;
+  }
+
+  .disclosure-page__mobile-card {
+    border-radius: 8px;
+  }
+}
+
+
+/* ============================================================
+   MASTER LIST COMPONENTS
+   Shared styles for master management pages
+   ============================================================ */
+
+.master-list-page {
+  width: 100%;
+  min-width: 0;
+}
+
+.master-list-page__icon-btn {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.master-list-page__icon-btn:hover {
+  background-color: #f3f4f6;
+}
+
+.master-list-page__icon-btn:focus-visible {
+  outline: 2px solid var(--color-primary-blue);
+  outline-offset: 2px;
+}
+
+.master-list-page__form {
+  width: 100%;
+}
+
+.master-list-page__form input:focus,
+.master-list-page__form select:focus {
+  outline: none;
+  border-color: var(--color-primary-light);
+  box-shadow: 0 0 0 2px var(--color-primary-sky);
+}
+
+.master-list-page__form input:disabled,
+.master-list-page__form select:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+

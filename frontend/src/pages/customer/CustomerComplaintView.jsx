@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -15,7 +15,6 @@ import {
   AlertCircle,
   Clock,
   CheckCircle2,
-  CircleDot,
   ClipboardList,
   FileCheck2,
 } from "lucide-react";
@@ -27,34 +26,114 @@ const CustomerComplaintView = () => {
 
   const [complaint, setComplaint] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [downloading, setDownloading] = useState(false);
 
-  useEffect(() => {
-    const fetchComplaint = async () => {
-      try {
-        const response = await api.get(`/complaints/my-complaints/${id}`);
+  // Fetch Complaint
+  const fetchComplaint = useCallback(async () => {
+    if (!id) {
+      setComplaint(null);
+      setLoading(false);
+      return;
+    }
 
-        if (response.data.status) {
-          setComplaint(response.data.data);
-        }
-      } catch (error) {
-        console.error("Complaint fetch error:", error);
-      } finally {
-        setLoading(false);
+    try {
+      setLoading(true);
+
+      const response = await api.get(
+        `/complaints/my-complaints/${id}`
+      );
+
+      if (response?.data?.status) {
+        setComplaint(response.data.data || null);
+      } else {
+        setComplaint(null);
       }
-    };
-
-    fetchComplaint();
+    } catch (error) {
+      console.error("Complaint fetch error:", error);
+      setComplaint(null);
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
 
+  useEffect(() => {
+    fetchComplaint();
+  }, [fetchComplaint]);
+
   // PDF Download
-  const handleDownloadPdf = () => {
-    const token = localStorage.getItem("token");
+  const handleDownloadPdf = async () => {
+    if (downloading || !id) return;
 
-    const pdfUrl = `${
-      import.meta.env.VITE_API_BASE_URL
-    }/complaints/pdf/${id}?token=${encodeURIComponent(token || "")}`;
+    try {
+      setDownloading(true);
 
-    window.open(pdfUrl, "_blank", "noopener,noreferrer");
+      const response = await api.get(
+        `/complaints/pdf/${id}`,
+        {
+          responseType: "blob",
+          withCredentials: true,
+        }
+      );
+
+      const contentType = response.headers?.["content-type"] || "";
+
+      // Handle JSON errors returned as Blob
+      if (contentType.includes("application/json")) {
+        const errorText = await response.data.text();
+        const errorData = JSON.parse(errorText);
+
+        throw new Error(
+          errorData.message || "Unable to download complaint PDF."
+        );
+      }
+
+      const blob = new Blob([response.data], {
+        type: "application/pdf",
+      });
+
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = `Complaint-${complaint?.complaint_no || id}.pdf`;
+
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      setTimeout(() => {
+        window.URL.revokeObjectURL(url);
+      }, 1000);
+    } catch (error) {
+      console.error("PDF download error:", error);
+
+      alert(
+        error.message || "Failed to download complaint PDF."
+      );
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  // Date Formatter
+  const formatDate = (date, includeTime = false) => {
+    if (!date) return "N/A";
+
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return "N/A";
+    }
+
+    return parsedDate.toLocaleString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      ...(includeTime && {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    });
   };
 
   // Status Configuration
@@ -138,7 +217,9 @@ const CustomerComplaintView = () => {
     );
   }
 
-  const histories = complaint.complaint_status_history || [];
+  const histories = Array.isArray(complaint.complaint_status_history)
+    ? complaint.complaint_status_history
+    : [];
 
   return (
     <div className="min-h-screen bg-gray-100 py-6 sm:py-8 px-4 sm:px-6">
@@ -156,10 +237,15 @@ const CustomerComplaintView = () => {
 
           <button
             onClick={handleDownloadPdf}
-            className="inline-flex btn_base btn_primary items-center justify-center gap-2 bg-[#1b2a5e] text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#2c428c] transition-all shadow-sm"
+            disabled={downloading}
+            className="inline-flex btn_base btn_primary items-center justify-center gap-2 bg-[#1b2a5e] text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#2c428c] transition-all shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            <FileDown className="w-4 h-4" />
-            Download Complaint PDF
+            {downloading ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <FileDown className="w-4 h-4" />
+            )}
+            {downloading ? "Downloading..." : "Download Complaint PDF"}
           </button>
         </div>
 
@@ -169,36 +255,22 @@ const CustomerComplaintView = () => {
           {/* Header Banner */}
           <div className="bg-gradient-to-r from-[#1b2a5e] to-[#2c428c] px-5 sm:px-7 py-6 text-white">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-
               <div className="flex items-center gap-4">
-                
-
                 <div className="min-w-0">
                   <p className="text-xs text-blue-200 font-medium mb-1">
                     Complaint Reference Number
                   </p>
 
                   <h2 className="text-lg sm:text-2xl font-bold tracking-tight font-mono break-all">
-                    {complaint.complaint_no}
+                    {complaint.complaint_no || "N/A"}
                   </h2>
 
                   <p className="text-xs text-blue-100 mt-2 flex items-center gap-2">
                     <CalendarDays className="w-3.5 h-3.5" />
-
-                    Registered on:{" "}
-                    {new Date(complaint.created_at).toLocaleDateString(
-                      "en-GB",
-                      {
-                        day: "2-digit",
-                        month: "short",
-                        year: "numeric",
-                      }
-                    )}
+                    Registered on: {formatDate(complaint.created_at)}
                   </p>
                 </div>
               </div>
-
-              
             </div>
           </div>
 
@@ -220,7 +292,7 @@ const CustomerComplaintView = () => {
                   </h3>
                 </div>
 
-                <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
+                <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap break-words">
                   {complaint.complaint_description || "No description provided."}
                 </p>
               </div>
@@ -237,7 +309,7 @@ const CustomerComplaintView = () => {
                   </h3>
                 </div>
 
-                <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
+                <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap break-words">
                   {complaint.remarks || "No remarks provided."}
                 </p>
               </div>
@@ -246,7 +318,6 @@ const CustomerComplaintView = () => {
               {complaint.complaint_document && (
                 <div className="bg-blue-50/50 border border-blue-100 p-4 rounded-xl">
                   <div className="flex items-center gap-3">
-
                     <div className="w-10 h-10 rounded-lg bg-white border border-blue-100 flex items-center justify-center shrink-0">
                       <Paperclip className="w-5 h-5 text-[#1b2a5e]" />
                     </div>
@@ -268,7 +339,7 @@ const CustomerComplaintView = () => {
                         complaint.complaint_document
                       )}`}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       aria-label="Download supporting document"
                       className="w-9 h-9 rounded-lg bg-[#1b2a5e] text-white flex items-center justify-center hover:bg-[#2c428c] transition-colors shrink-0"
                     >
@@ -312,7 +383,6 @@ const CustomerComplaintView = () => {
                 </div>
               ) : (
                 <div className="relative space-y-6 pl-1">
-
                   {histories.map((h, idx) => {
                     const statusObj = getStatusBadge(h.complaint_status);
                     const StatusIcon = statusObj.icon;
@@ -334,9 +404,7 @@ const CustomerComplaintView = () => {
 
                         {/* Status Details */}
                         <div className="flex-1 min-w-0 pb-1">
-
                           <div className="flex flex-wrap items-center justify-between gap-2">
-
                             <span
                               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold ${statusObj.classes}`}
                             >
@@ -346,20 +414,13 @@ const CustomerComplaintView = () => {
 
                             <span className="text-[11px] text-gray-400 flex items-center gap-1">
                               <Clock className="w-3 h-3" />
-
-                              {new Date(h.created_at).toLocaleString(
-                                "en-GB",
-                                {
-                                  dateStyle: "short",
-                                  timeStyle: "short",
-                                }
-                              )}
+                              {formatDate(h.created_at, true)}
                             </span>
                           </div>
 
                           {h.comment && (
                             <div className="mt-2 bg-white p-3 rounded-lg border border-gray-200">
-                              <p className="text-xs text-gray-600 leading-relaxed whitespace-pre-wrap">
+                              <p className="text-xs text-gray-600 leading-relaxed whitespace-pre-wrap break-words">
                                 {h.comment}
                               </p>
                             </div>
@@ -392,5 +453,3 @@ const CustomerComplaintView = () => {
 };
 
 export default CustomerComplaintView;
-
-

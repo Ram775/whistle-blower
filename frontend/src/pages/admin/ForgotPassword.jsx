@@ -1,28 +1,38 @@
-import { useState } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import {
-  Mail,
-  ArrowLeft,
-  KeyRound,
-  ArrowRight,
-  AlertTriangle,
-  Lock,
-} from "lucide-react";
+import { Mail, ArrowLeft, KeyRound, ArrowRight } from "lucide-react";
 import api from "../../api/axios";
 import { notify } from "../../utils/notify";
 
 const ForgotPassword = () => {
   const navigate = useNavigate();
-  const [step, setStep] = useState(1); // 1 = Email, 2 = OTP
-  const [formData, setFormData] = useState({ email: "", otp: "" });
+
+  const [step, setStep] = useState(1);
+  const [formData, setFormData] = useState({
+    email: "",
+    otp: "",
+  });
   const [otpToken, setOtpToken] = useState("");
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
   const [resendTimer, setResendTimer] = useState(0);
 
+  const timerRef = useRef(null);
+  const requestRef = useRef(false);
+
   const { email, otp } = formData;
 
+  // Cleanup timer on unmount
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+      }
+    };
+  }, []);
+
   /* ---------- VALIDATION HELPERS ---------- */
+
   const validateField = (name, value) => {
     let error = "";
     const trimmed = value.trim();
@@ -32,6 +42,7 @@ const ForgotPassword = () => {
         error = "Email Address is required.";
       } else {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
         if (!emailRegex.test(trimmed)) {
           error = "Please enter a valid email address.";
         } else if (trimmed.length > 254) {
@@ -53,111 +64,224 @@ const ForgotPassword = () => {
 
   const validateForm = () => {
     const newErrors = {};
+
     if (step === 1) {
-      const err = validateField("email", formData.email);
-      if (err) newErrors.email = err;
+      const error = validateField("email", email);
+      if (error) newErrors.email = error;
     } else {
-      const err = validateField("otp", formData.otp);
-      if (err) newErrors.otp = err;
+      const error = validateField("otp", otp);
+      if (error) newErrors.otp = error;
     }
+
     setErrors(newErrors);
+
     return Object.keys(newErrors).length === 0;
   };
 
   /* ---------- HANDLE CHANGE ---------- */
+
   const handleChange = (e) => {
     const { name, value } = e.target;
-    // OTP: only digits, max 6
+
     let finalValue = value;
+
     if (name === "otp") {
       finalValue = value.replace(/\D/g, "").slice(0, 6);
     }
-    setFormData((prev) => ({ ...prev, [name]: finalValue }));
+
+    if (name === "email" && finalValue !== email) {
+      setOtpToken("");
+      setStep(1);
+      setFormData((prev) => ({
+        ...prev,
+        email: finalValue,
+        otp: "",
+      }));
+      setErrors({});
+
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+
+      setResendTimer(0);
+      return;
+    }
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: finalValue,
+    }));
+
     if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: "" }));
+      setErrors((prev) => ({
+        ...prev,
+        [name]: "",
+      }));
     }
   };
 
   /* ---------- RESEND TIMER ---------- */
-  const startResendTimer = () => {
+
+  const startResendTimer = useCallback(() => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+    }
+
     setResendTimer(30);
-    const interval = setInterval(() => {
+
+    timerRef.current = setInterval(() => {
       setResendTimer((prev) => {
         if (prev <= 1) {
-          clearInterval(interval);
+          clearInterval(timerRef.current);
+          timerRef.current = null;
           return 0;
         }
+
         return prev - 1;
       });
     }, 1000);
+  }, []);
+
+  /* ---------- REQUEST LOCK ---------- */
+
+  const startRequest = () => {
+    if (requestRef.current) return false;
+
+    requestRef.current = true;
+    setLoading(true);
+
+    return true;
+  };
+
+  const endRequest = () => {
+    requestRef.current = false;
+    setLoading(false);
   };
 
   /* ---------- STEP 1: SEND OTP ---------- */
+
   const handleSendOtp = async (e) => {
     e.preventDefault();
-    if (loading) return;
-    if (!validateForm()) return;
 
-    setLoading(true);
+    if (!validateForm()) return;
+    if (!startRequest()) return;
+
     try {
       const response = await api.post("/users/forgot-password/send-otp", {
-        email: formData.email.trim(),
+        email: email.trim(),
       });
-      if (response.data.status) {
+
+      if (response?.data?.status) {
         setOtpToken(response.data.otp_token);
+        setFormData((prev) => ({
+          ...prev,
+          otp: "",
+        }));
+
+        setErrors({});
         setStep(2);
         startResendTimer();
+
         notify.success("OTP sent to your email!");
+      } else {
+        notify.error(response?.data?.message || "Unable to send OTP.");
       }
     } catch (error) {
       notify.error(error.response?.data?.message || "Email not registered");
     } finally {
-      setLoading(false);
+      endRequest();
     }
   };
 
   /* ---------- STEP 2: VERIFY OTP ---------- */
+
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
-    if (loading) return;
-    if (!validateForm()) return;
 
-    setLoading(true);
+    if (!validateForm()) return;
+    if (!otpToken) {
+      notify.error("OTP session expired. Please request a new OTP.");
+      setStep(1);
+      return;
+    }
+
+    if (!startRequest()) return;
+
     try {
       const response = await api.post("/users/forgot-password/verify-otp", {
-        email: formData.email.trim(),
-        otp: formData.otp,
+        email: email.trim(),
+        otp: otp,
         otp_token: otpToken,
       });
-      if (response.data.status) {
+
+      if (response?.data?.status) {
         notify.success("OTP verified! Reset link sent to your email.");
-        setTimeout(() => navigate("/admin/login"), 2000);
+
+        setOtpToken("");
+        navigate("/admin/login", { replace: true });
+      } else {
+        notify.error(response?.data?.message || "OTP verification failed.");
       }
     } catch (error) {
       notify.error(error.response?.data?.message || "Invalid OTP");
     } finally {
-      setLoading(false);
+      endRequest();
     }
   };
 
   /* ---------- RESEND OTP ---------- */
+
   const handleResendOtp = async () => {
-    if (resendTimer > 0 || loading) return;
-    setLoading(true);
+    if (resendTimer > 0) return;
+    if (!startRequest()) return;
+
     try {
       const response = await api.post("/users/forgot-password/send-otp", {
-        email: formData.email.trim(),
+        email: email.trim(),
       });
-      if (response.data.status) {
+
+      if (response?.data?.status) {
         setOtpToken(response.data.otp_token);
+
+        setFormData((prev) => ({
+          ...prev,
+          otp: "",
+        }));
+
+        setErrors({});
         startResendTimer();
+
         notify.success("OTP sent to your email.");
+      } else {
+        notify.error(response?.data?.message || "Failed to resend OTP.");
       }
     } catch (error) {
       notify.error(error.response?.data?.message || "Failed to resend OTP");
     } finally {
-      setLoading(false);
+      endRequest();
     }
+  };
+
+  /* ---------- CHANGE EMAIL ---------- */
+
+  const handleChangeEmail = () => {
+    setStep(1);
+    setOtpToken("");
+
+    setFormData((prev) => ({
+      ...prev,
+      otp: "",
+    }));
+
+    setErrors({});
+
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+
+    setResendTimer(0);
   };
 
   return (
@@ -181,8 +305,8 @@ const ForgotPassword = () => {
             </h2>
 
             <div className="flex items-center gap-2 mt-5 sm:mt-6 mb-5">
-              <div className="w-12 h-1 bg-[#162f6a] rounded-full"></div>
-              <div className="w-6 h-1 bg-yellow-400 rounded-full"></div>
+              <div className="w-12 h-1 bg-[#162f6a] rounded-full" />
+              <div className="w-6 h-1 bg-yellow-400 rounded-full" />
             </div>
 
             <p className="text-sm sm:text-base md:text-lg leading-7 sm:leading-8 max-w-xs sm:max-w-sm text-gray-600 px-2">
@@ -216,10 +340,12 @@ const ForgotPassword = () => {
                     <KeyRound className="w-5 h-5" />
                   )}
                 </div>
+
                 <div>
                   <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900">
                     {step === 1 ? "Forgot Password?" : "Enter OTP"}
                   </h2>
+
                   <p className="text-xs sm:text-sm text-gray-500 mt-1">
                     {step === 1
                       ? "Enter your email to receive an OTP"
@@ -232,16 +358,21 @@ const ForgotPassword = () => {
             {/* STEP INDICATOR */}
             <div className="flex items-center gap-2 mb-6">
               <div
-                className={`flex-1 h-1.5 rounded-full ${step >= 1 ? "bg-[#0754a0]" : "bg-gray-200"}`}
+                className={`flex-1 h-1.5 rounded-full ${
+                  step >= 1 ? "bg-[#0754a0]" : "bg-gray-200"
+                }`}
               />
+
               <div
-                className={`flex-1 h-1.5 rounded-full ${step >= 2 ? "bg-[#0754a0]" : "bg-gray-200"}`}
+                className={`flex-1 h-1.5 rounded-full ${
+                  step >= 2 ? "bg-[#0754a0]" : "bg-gray-200"
+                }`}
               />
             </div>
 
             {/* STEP 1: EMAIL */}
             {step === 1 && (
-              <form onSubmit={handleSendOtp}>
+              <form onSubmit={handleSendOtp} noValidate>
                 <div className="mb-4 sm:mb-5">
                   <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
                     Email Address <span className="text-red-500">*</span>
@@ -249,22 +380,28 @@ const ForgotPassword = () => {
 
                   <div className="relative">
                     <Mail className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+
                     <input
                       type="email"
                       name="email"
                       value={email}
                       onChange={handleChange}
                       onBlur={(e) => {
-                        const err = validateField("email", e.target.value);
-                        if (err) setErrors((prev) => ({ ...prev, email: err }));
+                        const error = validateField("email", e.target.value);
+
+                        setErrors((prev) => ({
+                          ...prev,
+                          email: error,
+                        }));
                       }}
                       placeholder="admin@gicre.in"
+                      autoComplete="email"
+                      maxLength={254}
                       className={`w-full h-11 sm:h-12 pl-10 pr-3 sm:pr-4 bg-[#eaf1fc] border rounded-lg text-sm sm:text-base text-gray-800 placeholder:text-gray-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition ${
                         errors.email
                           ? "border-red-400 focus:border-red-500 focus:ring-red-100"
                           : "border-gray-200"
                       }`}
-                      required
                     />
                   </div>
 
@@ -297,7 +434,7 @@ const ForgotPassword = () => {
 
             {/* STEP 2: OTP */}
             {step === 2 && (
-              <form onSubmit={handleVerifyOtp}>
+              <form onSubmit={handleVerifyOtp} noValidate>
                 <div className="mb-4 sm:mb-5">
                   <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
                     Enter OTP <span className="text-red-500">*</span>
@@ -305,14 +442,19 @@ const ForgotPassword = () => {
 
                   <div className="relative">
                     <KeyRound className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+
                     <input
                       type="text"
                       name="otp"
                       value={otp}
                       onChange={handleChange}
                       onBlur={(e) => {
-                        const err = validateField("otp", e.target.value);
-                        if (err) setErrors((prev) => ({ ...prev, otp: err }));
+                        const error = validateField("otp", e.target.value);
+
+                        setErrors((prev) => ({
+                          ...prev,
+                          otp: error,
+                        }));
                       }}
                       placeholder="Enter 6-digit OTP"
                       maxLength={6}
@@ -323,7 +465,6 @@ const ForgotPassword = () => {
                           ? "border-red-400 focus:border-red-500 focus:ring-red-100"
                           : "border-gray-200"
                       }`}
-                      required
                     />
                   </div>
 
@@ -334,12 +475,9 @@ const ForgotPassword = () => {
                   <div className="flex items-center justify-between mt-2">
                     <button
                       type="button"
-                      onClick={() => {
-                        setStep(1);
-                        setFormData((prev) => ({ ...prev, otp: "" }));
-                        setErrors({});
-                      }}
-                      className="text-xs sm:text-sm text-blue-700 font-semibold hover:text-blue-900 hover:underline"
+                      onClick={handleChangeEmail}
+                      disabled={loading}
+                      className="text-xs sm:text-sm text-blue-700 font-semibold hover:text-blue-900 hover:underline disabled:opacity-50"
                     >
                       Change Email?
                     </button>
