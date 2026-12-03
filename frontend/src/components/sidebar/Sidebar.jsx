@@ -24,13 +24,11 @@ const Sidebar = ({ collapsed, setCollapsed, NavData = [] }) => {
   const [isLogoutModelOpen, setIsLogoutModelOpen] = useState(false);
   const [isFooterExpanded, setIsFooterExpanded] = useState(false);
 
-  // Static full name (agar token se lena ho to change kar lena)
   const [fullName] = useState("Admin User");
   const initial = fullName ? fullName.charAt(0).toUpperCase() : "NA";
 
   const [openMenus, setOpenMenus] = useState({});
 
-  // Function to check if any child route is active
   const isChildRouteActive = (menuItem, currentPath) => {
     if (menuItem.path && currentPath === menuItem.path) return true;
 
@@ -80,7 +78,6 @@ const Sidebar = ({ collapsed, setCollapsed, NavData = [] }) => {
     return deepestMatch?.name || null;
   };
 
-  // Auto-expand menus based on current route (FIXED INFINITE LOOP)
   useEffect(() => {
     const currentPath = location.pathname;
     const newOpenMenus = {};
@@ -102,11 +99,8 @@ const Sidebar = ({ collapsed, setCollapsed, NavData = [] }) => {
 
     findAndExpandParents(NavData);
     setOpenMenus((prev) => ({ ...prev, ...newOpenMenus }));
+  }, [location.pathname]);
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.pathname]); // NavData removed from dependency to stop infinite loop
-
-  // Update page title based on active menu (FIXED INFINITE LOOP)
   useEffect(() => {
     const currentPath = location.pathname;
     let activeMenuName = getActiveMenuName(NavData, currentPath);
@@ -136,9 +130,7 @@ const Sidebar = ({ collapsed, setCollapsed, NavData = [] }) => {
         : "GICRe Whistleblower";
       document.title = `${fallbackTitle} | GICRe Whistleblower`;
     }
-
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.pathname]); // Removed dependencies to stop loop
+  }, [location.pathname]);
 
   const toggleMenu = (menuName, level = 1) => {
     if (collapsed) return;

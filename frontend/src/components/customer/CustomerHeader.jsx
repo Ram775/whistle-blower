@@ -9,11 +9,11 @@ const CustomerHeader = () => {
   const navigate = useNavigate();
   const [isLogoutModelOpen, setIsLogoutModelOpen] = useState(false);
 
-  const { user, logout } = useAuth();
+  const { user, customerLogout } = useAuth();
   const handleLogout = () => {
-    logout();
+    customerLogout();
     notify.success("Logged out successfully");
-    navigate("/login");
+    navigate("/");
   };
   return (
     <div>
@@ -56,3 +56,6 @@ const CustomerHeader = () => {
 };
 
 export default CustomerHeader;
+
+
+
