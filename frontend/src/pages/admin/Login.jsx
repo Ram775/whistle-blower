@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { useAuth } from "../../context/AuthContext";
 import { authService } from "../../services/authService";
 import {
@@ -173,6 +174,31 @@ const Login = () => {
   };
 
   return (
+
+     <>
+    <Helmet>
+      <title>Admin Login | GIC Re Whistle-Blower Portal</title>
+
+      <meta
+        name="description"
+        content="Secure administrator login for the GIC Re Whistle-Blower Portal. Access the administrative dashboard using authorized credentials."
+      />
+
+      <meta name="robots" content="noindex, nofollow" />
+      <meta name="googlebot" content="noindex, nofollow" />
+      <meta name="author" content="GIC Re" />
+
+      <meta
+        property="og:title"
+        content="Admin Login | GIC Re Whistle-Blower Portal"
+      />
+      <meta
+        property="og:description"
+        content="Secure administrator access to the GIC Re Whistle-Blower Portal."
+      />
+      <meta property="og:type" content="website" />
+    </Helmet>
+
     <div className="min-h-screen flex items-center justify-center bg-[#f4f6f9] p-3 sm:p-4 md:p-6 lg:p-8">
       <div className="w-full max-w-6xl bg-white rounded-2xl shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-2 min-h-[auto] lg:min-h-[600px]">
         {/* LEFT PANEL */}
@@ -377,6 +403,7 @@ const Login = () => {
         </div>
       </div>
     </div>
+    </>
   );
 };
 

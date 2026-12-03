@@ -1,6 +1,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import {
   Upload,
   ArrowLeft,
@@ -228,6 +229,31 @@ const NewComplaint = () => {
   };
 
   return (
+
+ <>
+    <Helmet>
+      <title>New Complaint | GIC Re Whistle-Blower Portal</title>
+
+      <meta
+        name="description"
+        content="Register and securely submit a new confidential vigilance complaint through the GIC Re Whistle-Blower Portal."
+      />
+
+      <meta name="robots" content="noindex, nofollow" />
+      <meta name="googlebot" content="noindex, nofollow" />
+      <meta name="author" content="GIC Re" />
+
+      <meta
+        property="og:title"
+        content="New Complaint | GIC Re Whistle-Blower Portal"
+      />
+      <meta
+        property="og:description"
+        content="Submit a confidential vigilance complaint securely through the GIC Re Whistle-Blower Portal."
+      />
+      <meta property="og:type" content="website" />
+    </Helmet>
+
     <div className="min-h-screen bg-gray-100 py-8 px-4 sm:px-6">
       <div className="w-full mx-auto space-y-4">
 
@@ -509,6 +535,7 @@ const NewComplaint = () => {
         </div>
       </div>
     </div>
+     </>
   );
 };
 

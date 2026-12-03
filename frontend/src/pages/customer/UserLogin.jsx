@@ -1,5 +1,6 @@
 import { useState, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { useAuth } from "../../context/AuthContext";
 import { authService } from "../../services/authService";
 
@@ -245,221 +246,251 @@ const UserLogin = () => {
     "w-full h-11 sm:h-12 px-3 sm:px-4 bg-[#eaf1fc] border border-gray-200 rounded-lg text-sm sm:text-base text-gray-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition disabled:opacity-60 disabled:cursor-not-allowed";
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#f4f6f9] p-3 sm:p-4 md:p-6 lg:p-8">
-      <div className="w-full max-w-6xl bg-white rounded-2xl shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-2 min-h-[auto] lg:min-h-[600px]">
-        {/* LEFT PANEL */}
-        <div className="hidden sm:flex bg-[#EEEEEE] flex-col items-center justify-between px-6 sm:px-8 md:px-10 lg:px-8 xl:px-12 py-8 sm:py-10 md:py-12 text-center border-b lg:border-b-0 lg:border-r border-gray-200">
-          <div className="flex flex-col items-center justify-center w-full flex-1">
-            <img
-              src="/images/logo.png"
-              alt="Portal Logo"
-              className="w-auto h-14 sm:h-16 md:h-20 lg:h-24 object-contain mb-6 sm:mb-8"
-            />
+    <>
+      <Helmet>
+        <title>Login | GIC Re Whistle-Blower Portal</title>
 
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold leading-tight tracking-wide text-[#162f6a]">
-              GIC Re
-            </h1>
+        <meta
+          name="description"
+          content="Securely sign in to the GIC Re Whistle-Blower Portal to access your account and manage your complaints."
+        />
 
-            <h2 className="text-2xl sm:text-3xl md:text-[38px] font-bold leading-tight tracking-wide text-gray-800 mt-2">
-              Whistle-Blower Portal
-            </h2>
+        <meta name="robots" content="noindex, nofollow" />
 
-            <div className="flex items-center gap-2 mt-5 sm:mt-6 mb-5">
-              <div className="w-12 h-1 bg-[#162f6a] rounded-full" />
-              <div className="w-6 h-1 bg-yellow-400 rounded-full" />
-            </div>
+        <meta name="googlebot" content="noindex, nofollow" />
 
-            <p className="text-sm sm:text-base md:text-lg leading-7 sm:leading-8 max-w-xs sm:max-w-sm text-gray-600 px-2">
-              Secure Digital Access to the GIC Re Whistle-Blower Portal. Your
-              information is protected with secure authentication and a reliable
-              digital access system.
-            </p>
-          </div>
+        <meta name="author" content="GIC Re" />
 
-          <div className="text-center mt-8 sm:mt-10 md:mt-12">
-            <p className="text-sm sm:text-base font-semibold text-gray-700">
-              GIC Re - Whistle-Blower Portal
-            </p>
+        <meta
+          property="og:title"
+          content="Login | GIC Re Whistle-Blower Portal"
+        />
 
-            <p className="text-xs sm:text-sm text-gray-500 mt-2">
-              © {new Date().getFullYear()} GIC Re. All Rights Reserved.
-            </p>
-          </div>
-        </div>
+        <meta
+          property="og:description"
+          content="Secure login portal for GIC Re Whistle-Blower Portal."
+        />
 
-        {/* RIGHT PANEL */}
-        <div className="flex items-center justify-center px-4 sm:px-6 md:px-10 lg:px-12 xl:px-16 py-8 sm:py-10 md:py-12 bg-white">
-          <div className="w-full max-w-md">
-            {/* HEADER */}
-            <div className="mb-6 sm:mb-8 md:mb-9">
-              <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900">
-                Sign In
+        <meta property="og:type" content="website" />
+      </Helmet>
+
+      <div className="min-h-screen flex items-center justify-center bg-[#f4f6f9] p-3 sm:p-4 md:p-6 lg:p-8">
+        <div className="w-full max-w-6xl bg-white rounded-2xl shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-2 min-h-[auto] lg:min-h-[600px]">
+          {/* LEFT PANEL */}
+          <div className="hidden sm:flex bg-[#EEEEEE] flex-col items-center justify-between px-6 sm:px-8 md:px-10 lg:px-8 xl:px-12 py-8 sm:py-10 md:py-12 text-center border-b lg:border-b-0 lg:border-r border-gray-200">
+            <div className="flex flex-col items-center justify-center w-full flex-1">
+              <img
+                src="/images/logo.png"
+                alt="Portal Logo"
+                className="w-auto h-14 sm:h-16 md:h-20 lg:h-24 object-contain mb-6 sm:mb-8"
+              />
+
+              <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold leading-tight tracking-wide text-[#162f6a]">
+                GIC Re
+              </h1>
+
+              <h2 className="text-2xl sm:text-3xl md:text-[38px] font-bold leading-tight tracking-wide text-gray-800 mt-2">
+                Whistle-Blower Portal
               </h2>
 
-              <p className="text-xs sm:text-sm text-gray-500 mt-1.5 sm:mt-2">
-                Please enter your credentials
+              <div className="flex items-center gap-2 mt-5 sm:mt-6 mb-5">
+                <div className="w-12 h-1 bg-[#162f6a] rounded-full" />
+                <div className="w-6 h-1 bg-yellow-400 rounded-full" />
+              </div>
+
+              <p className="text-sm sm:text-base md:text-lg leading-7 sm:leading-8 max-w-xs sm:max-w-sm text-gray-600 px-2">
+                Secure Digital Access to the GIC Re Whistle-Blower Portal. Your
+                information is protected with secure authentication and a
+                reliable digital access system.
               </p>
             </div>
 
-            {/* ATTEMPTS LEFT */}
-            {attemptsLeft !== null && attemptsLeft > 0 && (
-              <div className="bg-amber-50 border-l-4 border-amber-500 text-amber-900 p-3.5 rounded-r-lg mb-4 sm:mb-5 text-xs sm:text-sm flex items-start gap-3">
-                <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <div className="text-center mt-8 sm:mt-10 md:mt-12">
+              <p className="text-sm sm:text-base font-semibold text-gray-700">
+                GIC Re - Whistle-Blower Portal
+              </p>
 
-                <p className="leading-relaxed">
-                  <span className="font-semibold">Security Warning:</span> Only{" "}
-                  <span className="font-bold underline">{attemptsLeft}</span>{" "}
-                  attempt{attemptsLeft !== 1 ? "s" : ""} remaining before a
-                  15-minute IP lockout.
+              <p className="text-xs sm:text-sm text-gray-500 mt-2">
+                © {new Date().getFullYear()} GIC Re. All Rights Reserved.
+              </p>
+            </div>
+          </div>
+
+          {/* RIGHT PANEL */}
+          <div className="flex items-center justify-center px-4 sm:px-6 md:px-10 lg:px-12 xl:px-16 py-8 sm:py-10 md:py-12 bg-white">
+            <div className="w-full max-w-md">
+              {/* HEADER */}
+              <div className="mb-6 sm:mb-8 md:mb-9">
+                <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900">
+                  Sign In
+                </h2>
+
+                <p className="text-xs sm:text-sm text-gray-500 mt-1.5 sm:mt-2">
+                  Please enter your credentials
                 </p>
               </div>
-            )}
 
-            {/* IP BLOCKED */}
-            {isBlocked && (
-              <div className="bg-red-50 border-l-4 border-red-500 text-red-900 p-3.5 rounded-r-lg mb-4 sm:mb-5 text-xs sm:text-sm flex items-start gap-3">
-                <Lock className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+              {/* ATTEMPTS LEFT */}
+              {attemptsLeft !== null && attemptsLeft > 0 && (
+                <div className="bg-amber-50 border-l-4 border-amber-500 text-amber-900 p-3.5 rounded-r-lg mb-4 sm:mb-5 text-xs sm:text-sm flex items-start gap-3">
+                  <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
 
-                <p className="leading-relaxed">
-                  <span className="font-semibold">
-                    Access Temporarily Blocked:
-                  </span>{" "}
-                  Too many failed attempts. Please try again after 15 minutes.
-                </p>
-              </div>
-            )}
-
-            {/* LOGIN FORM */}
-            <form onSubmit={handleSubmit}>
-              {/* ID TYPE */}
-              <div className="mb-4 sm:mb-5">
-                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
-                  Identity Type <span className="text-red-500">*</span>
-                </label>
-
-                <select
-                  name="id_type"
-                  value={formData.id_type}
-                  onChange={handleIdTypeChange}
-                  disabled={isBlocked || loading}
-                  className={inputClass}
-                  required
-                >
-                  <option value="PAN Number">PAN Number</option>
-                  <option value="Passport Number">Passport Number</option>
-                  <option value="VoterID Number">VoterID Number</option>
-                  <option value="Adhar Number">Aadhaar Number</option>
-                  <option value="Employee ID">Employee ID</option>
-                </select>
-              </div>
-
-              {/* ID NUMBER */}
-              <div className="mb-4 sm:mb-5">
-                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
-                  Identity Number <span className="text-red-500">*</span>
-                </label>
-
-                <input
-                  type="text"
-                  name="id_number"
-                  value={formData.id_number}
-                  onChange={handleChange}
-                  onBlur={(e) => {
-                    const error = validateField("id_number", e.target.value);
-
-                    setErrors((prev) => ({
-                      ...prev,
-                      id_number: error,
-                    }));
-                  }}
-                  placeholder={`Enter your ${formData.id_type}`}
-                  disabled={isBlocked || loading}
-                  autoComplete="off"
-                  className={`${inputClass} ${
-                    errors.id_number
-                      ? "border-red-400 focus:border-red-500 focus:ring-red-100"
-                      : ""
-                  }`}
-                  required
-                />
-
-                {errors.id_number && (
-                  <p className="mt-1.5 text-xs text-red-600">
-                    {errors.id_number}
+                  <p className="leading-relaxed">
+                    <span className="font-semibold">Security Warning:</span>{" "}
+                    Only{" "}
+                    <span className="font-bold underline">{attemptsLeft}</span>{" "}
+                    attempt{attemptsLeft !== 1 ? "s" : ""} remaining before a
+                    15-minute IP lockout.
                   </p>
-                )}
+                </div>
+              )}
+
+              {/* IP BLOCKED */}
+              {isBlocked && (
+                <div className="bg-red-50 border-l-4 border-red-500 text-red-900 p-3.5 rounded-r-lg mb-4 sm:mb-5 text-xs sm:text-sm flex items-start gap-3">
+                  <Lock className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+
+                  <p className="leading-relaxed">
+                    <span className="font-semibold">
+                      Access Temporarily Blocked:
+                    </span>{" "}
+                    Too many failed attempts. Please try again after 15 minutes.
+                  </p>
+                </div>
+              )}
+
+              {/* LOGIN FORM */}
+              <form onSubmit={handleSubmit}>
+                {/* ID TYPE */}
+                <div className="mb-4 sm:mb-5">
+                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                    Identity Type <span className="text-red-500">*</span>
+                  </label>
+
+                  <select
+                    name="id_type"
+                    value={formData.id_type}
+                    onChange={handleIdTypeChange}
+                    disabled={isBlocked || loading}
+                    className={inputClass}
+                    required
+                  >
+                    <option value="PAN Number">PAN Number</option>
+                    <option value="Passport Number">Passport Number</option>
+                    <option value="VoterID Number">VoterID Number</option>
+                    <option value="Adhar Number">Aadhaar Number</option>
+                    <option value="Employee ID">Employee ID</option>
+                  </select>
+                </div>
+
+                {/* ID NUMBER */}
+                <div className="mb-4 sm:mb-5">
+                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                    Identity Number <span className="text-red-500">*</span>
+                  </label>
+
+                  <input
+                    type="text"
+                    name="id_number"
+                    value={formData.id_number}
+                    onChange={handleChange}
+                    onBlur={(e) => {
+                      const error = validateField("id_number", e.target.value);
+
+                      setErrors((prev) => ({
+                        ...prev,
+                        id_number: error,
+                      }));
+                    }}
+                    placeholder={`Enter your ${formData.id_type}`}
+                    disabled={isBlocked || loading}
+                    autoComplete="off"
+                    className={`${inputClass} ${
+                      errors.id_number
+                        ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                        : ""
+                    }`}
+                    required
+                  />
+
+                  {errors.id_number && (
+                    <p className="mt-1.5 text-xs text-red-600">
+                      {errors.id_number}
+                    </p>
+                  )}
+                </div>
+
+                {/* DATE OF BIRTH */}
+                <div className="mb-4 sm:mb-5">
+                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                    Date of Birth <span className="text-red-500">*</span>
+                  </label>
+
+                  <input
+                    type="date"
+                    name="dob"
+                    value={formData.dob}
+                    onChange={handleChange}
+                    onBlur={(e) => {
+                      const error = validateField("dob", e.target.value);
+
+                      setErrors((prev) => ({
+                        ...prev,
+                        dob: error,
+                      }));
+                    }}
+                    max={getLocalDate()}
+                    disabled={isBlocked || loading}
+                    className={`${inputClass} ${
+                      errors.dob
+                        ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                        : ""
+                    }`}
+                    required
+                  />
+
+                  {errors.dob && (
+                    <p className="mt-1.5 text-xs text-red-600">{errors.dob}</p>
+                  )}
+                </div>
+
+                {/* LOGIN BUTTON */}
+                <button
+                  type="submit"
+                  disabled={loading || isBlocked}
+                  className="w-full h-11 sm:h-12 bg-[#0754a0] hover:bg-[#003b78] text-white text-sm sm:text-base font-semibold rounded-lg shadow-md hover:shadow-lg transition duration-300 disabled:bg-blue-300 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                >
+                  {loading ? (
+                    <>
+                      <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      <span>Signing In...</span>
+                    </>
+                  ) : isBlocked ? (
+                    <>
+                      <Lock className="w-4 h-4" />
+                      <span>IP Temporarily Blocked</span>
+                    </>
+                  ) : (
+                    <span>Sign In</span>
+                  )}
+                </button>
+              </form>
+
+              {/* REGISTER LINK */}
+              <div className="text-center mt-6 sm:mt-7 text-xs sm:text-sm text-gray-600">
+                Don't have an account?
+                <Link
+                  to="/register"
+                  className="ml-1 text-blue-700 font-semibold hover:text-blue-900 hover:underline"
+                >
+                  Register Here
+                </Link>
               </div>
-
-              {/* DATE OF BIRTH */}
-              <div className="mb-4 sm:mb-5">
-                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
-                  Date of Birth <span className="text-red-500">*</span>
-                </label>
-
-                <input
-                  type="date"
-                  name="dob"
-                  value={formData.dob}
-                  onChange={handleChange}
-                  onBlur={(e) => {
-                    const error = validateField("dob", e.target.value);
-
-                    setErrors((prev) => ({
-                      ...prev,
-                      dob: error,
-                    }));
-                  }}
-                  max={getLocalDate()}
-                  disabled={isBlocked || loading}
-                  className={`${inputClass} ${
-                    errors.dob
-                      ? "border-red-400 focus:border-red-500 focus:ring-red-100"
-                      : ""
-                  }`}
-                  required
-                />
-
-                {errors.dob && (
-                  <p className="mt-1.5 text-xs text-red-600">{errors.dob}</p>
-                )}
-              </div>
-
-              {/* LOGIN BUTTON */}
-              <button
-                type="submit"
-                disabled={loading || isBlocked}
-                className="w-full h-11 sm:h-12 bg-[#0754a0] hover:bg-[#003b78] text-white text-sm sm:text-base font-semibold rounded-lg shadow-md hover:shadow-lg transition duration-300 disabled:bg-blue-300 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-              >
-                {loading ? (
-                  <>
-                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    <span>Signing In...</span>
-                  </>
-                ) : isBlocked ? (
-                  <>
-                    <Lock className="w-4 h-4" />
-                    <span>IP Temporarily Blocked</span>
-                  </>
-                ) : (
-                  <span>Sign In</span>
-                )}
-              </button>
-            </form>
-
-            {/* REGISTER LINK */}
-            <div className="text-center mt-6 sm:mt-7 text-xs sm:text-sm text-gray-600">
-              Don't have an account?
-              <Link
-                to="/register"
-                className="ml-1 text-blue-700 font-semibold hover:text-blue-900 hover:underline"
-              >
-                Register Here
-              </Link>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </>
   );
 };
 

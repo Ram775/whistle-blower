@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import {
   ArrowLeft,
   Upload,
@@ -248,235 +249,259 @@ const EditComplaint = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 py-5 px-4">
-      {/* Back Button */}
-      <button
-        type="button"
-        onClick={() => navigate("/dashboard")}
-        className="inline-flex items-center justify-center gap-2 text-blue-900 px-1 py-2 text-xs font-semibold transition-colors hover:text-blue-700"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        Back to Dashboard
-      </button>
+    <>
+      <Helmet>
+        <title>Edit Complaint | GIC Re Whistle-Blower Portal</title>
 
-      <div className="w-full mx-auto bg-white rounded border border-gray-200 shadow-sm overflow-hidden">
-        {/* Header */}
-        <div className="bg-gradient-to-r from-[#1b2a5e] to-[#2c428c] px-6 py-5 text-white">
-          <h2 className="text-xl font-bold">Edit Complaint</h2>
+        <meta
+          name="description"
+          content="Edit and update your pending complaint details securely on the GIC Re Whistle-Blower Portal."
+        />
 
-          <p className="text-xs text-[#d2dfff] mt-1">
-            Update your complaint details. Original submission time cannot be
-            changed.
-          </p>
-        </div>
+        <meta name="robots" content="noindex, nofollow" />
+        <meta name="googlebot" content="noindex, nofollow" />
+        <meta name="author" content="GIC Re" />
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-5">
-          {/* Vigilance Angle */}
-          <div>
-            <label className={labelClass}>
-              Vigilance Angle <span className="text-red-500">*</span>
-            </label>
+        <meta
+          property="og:title"
+          content="Edit Complaint | GIC Re Whistle-Blower Portal"
+        />
+        <meta
+          property="og:description"
+          content="Securely update your pending whistleblower complaint details."
+        />
+        <meta property="og:type" content="website" />
+      </Helmet>
+      <div className="min-h-screen bg-gray-100 py-5 px-4">
+        {/* Back Button */}
+        <button
+          type="button"
+          onClick={() => navigate("/dashboard")}
+          className="inline-flex items-center justify-center gap-2 text-blue-900 px-1 py-2 text-xs font-semibold transition-colors hover:text-blue-700"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to Dashboard
+        </button>
 
-            <select
-              name="determinationof_vigilance_angle_id"
-              value={formData.determinationof_vigilance_angle_id}
-              onChange={handleChange}
-              required
-              disabled={saving}
-              className={inputClass}
-            >
-              <option value="">Select Vigilance Angle</option>
+        <div className="w-full mx-auto bg-white rounded border border-gray-200 shadow-sm overflow-hidden">
+          {/* Header */}
+          <div className="bg-gradient-to-r from-[#1b2a5e] to-[#2c428c] px-6 py-5 text-white">
+            <h2 className="text-xl font-bold">Edit Complaint</h2>
 
-              {angles.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
+            <p className="text-xs text-[#d2dfff] mt-1">
+              Update your complaint details. Original submission time cannot be
+              changed.
+            </p>
           </div>
 
-          {/* Disclosure Against */}
-          <div>
-            <label className={labelClass}>
-              Disclosure Against <span className="text-red-500">*</span>
-            </label>
-
-            <select
-              name="disclosure_against"
-              value={formData.disclosure_against}
-              onChange={handleChange}
-              required
-              disabled={saving}
-              className={inputClass}
-            >
-              <option value="">Select Disclosure Against</option>
-
-              {disclosures.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Complaint Description */}
-          <div>
-            <label className={labelClass}>
-              Complaint Description <span className="text-red-500">*</span>
-            </label>
-
-            <textarea
-              name="complaint_description"
-              value={formData.complaint_description}
-              onChange={handleChange}
-              required
-              disabled={saving}
-              rows={4}
-              className={`${inputClass} resize-y min-h-[110px]`}
-              placeholder="Enter complaint description..."
-            />
-          </div>
-
-          {/* Remarks */}
-          <div>
-            <label className={labelClass}>Remarks</label>
-
-            <textarea
-              name="remarks"
-              value={formData.remarks}
-              onChange={handleChange}
-              disabled={saving}
-              rows={2}
-              className={`${inputClass} resize-y`}
-              placeholder="Enter remarks (optional)..."
-            />
-          </div>
-
-          {/* Supporting Document */}
-          <div>
-            <label className={labelClass}>
-              Supporting Document (PDF, max 1MB)
-            </label>
-
-            {/* Existing Document */}
-            {existingDoc && !complaintDoc && (
-              <div className="mb-3 flex items-center justify-between gap-3 px-4 py-3 bg-blue-50 border border-blue-200 rounded-lg">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <FileText className="w-5 h-5 text-blue-600 shrink-0" />
-
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-blue-800">
-                      Current Document
-                    </p>
-
-                    <p className="text-[11px] text-gray-600 truncate">
-                      {existingDoc.split("/").pop()}
-                    </p>
-                  </div>
-                </div>
-
-                <a
-                  href={`${
-                    import.meta.env.VITE_UPLOAD_BASE_URL
-                  }/complaintdocument/${encodeURIComponent(
-                    existingDoc.split("/").pop(),
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-blue-600 hover:text-blue-800 font-bold text-xs px-3 py-1.5 rounded bg-white border border-blue-300 hover:bg-blue-50 shrink-0"
-                >
-                  <Download className="w-4 h-4" />
-                  View / Download
-                </a>
-              </div>
-            )}
-
-            {/* Upload Option */}
-            {!complaintDoc ? (
-              <label className="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 hover:border-[#1b2a5e] rounded-lg p-4 bg-gray-50 hover:bg-[#d2dfff]/20 cursor-pointer transition-colors">
-                <Upload className="w-5 h-5 text-[#1b2a5e] mb-1" />
-
-                <span className="text-xs font-bold text-[#1b2a5e]">
-                  {existingDoc
-                    ? "Click to replace with new PDF"
-                    : "Click to upload PDF"}
-                </span>
-
-                <span className="text-[11px] text-gray-500 mt-0.5">
-                  PDF only, Max 1MB
-                </span>
-
-                <input
-                  type="file"
-                  accept=".pdf,application/pdf"
-                  onChange={handleFileChange}
-                  disabled={saving}
-                  className="hidden"
-                />
+          {/* Form */}
+          <form onSubmit={handleSubmit} className="p-6 space-y-5">
+            {/* Vigilance Angle */}
+            <div>
+              <label className={labelClass}>
+                Vigilance Angle <span className="text-red-500">*</span>
               </label>
-            ) : (
-              <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-[#d2dfff]/40 border border-[#1b2a5e]/20 rounded-lg">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <FileCheck className="w-5 h-5 text-[#1b2a5e] shrink-0" />
 
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#1b2a5e] truncate">
-                      {complaintDoc.name}
-                    </p>
+              <select
+                name="determinationof_vigilance_angle_id"
+                value={formData.determinationof_vigilance_angle_id}
+                onChange={handleChange}
+                required
+                disabled={saving}
+                className={inputClass}
+              >
+                <option value="">Select Vigilance Angle</option>
 
-                    <p className="text-[11px] text-gray-500">
-                      {(complaintDoc.size / 1024).toFixed(1)} KB
-                    </p>
+                {angles.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Disclosure Against */}
+            <div>
+              <label className={labelClass}>
+                Disclosure Against <span className="text-red-500">*</span>
+              </label>
+
+              <select
+                name="disclosure_against"
+                value={formData.disclosure_against}
+                onChange={handleChange}
+                required
+                disabled={saving}
+                className={inputClass}
+              >
+                <option value="">Select Disclosure Against</option>
+
+                {disclosures.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Complaint Description */}
+            <div>
+              <label className={labelClass}>
+                Complaint Description <span className="text-red-500">*</span>
+              </label>
+
+              <textarea
+                name="complaint_description"
+                value={formData.complaint_description}
+                onChange={handleChange}
+                required
+                disabled={saving}
+                rows={4}
+                className={`${inputClass} resize-y min-h-[110px]`}
+                placeholder="Enter complaint description..."
+              />
+            </div>
+
+            {/* Remarks */}
+            <div>
+              <label className={labelClass}>Remarks</label>
+
+              <textarea
+                name="remarks"
+                value={formData.remarks}
+                onChange={handleChange}
+                disabled={saving}
+                rows={2}
+                className={`${inputClass} resize-y`}
+                placeholder="Enter remarks (optional)..."
+              />
+            </div>
+
+            {/* Supporting Document */}
+            <div>
+              <label className={labelClass}>
+                Supporting Document (PDF, max 1MB)
+              </label>
+
+              {/* Existing Document */}
+              {existingDoc && !complaintDoc && (
+                <div className="mb-3 flex items-center justify-between gap-3 px-4 py-3 bg-blue-50 border border-blue-200 rounded-lg">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <FileText className="w-5 h-5 text-blue-600 shrink-0" />
+
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-blue-800">
+                        Current Document
+                      </p>
+
+                      <p className="text-[11px] text-gray-600 truncate">
+                        {existingDoc.split("/").pop()}
+                      </p>
+                    </div>
                   </div>
+
+                  <a
+                    href={`${
+                      import.meta.env.VITE_UPLOAD_BASE_URL
+                    }/complaintdocument/${encodeURIComponent(
+                      existingDoc.split("/").pop(),
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-blue-600 hover:text-blue-800 font-bold text-xs px-3 py-1.5 rounded bg-white border border-blue-300 hover:bg-blue-50 shrink-0"
+                  >
+                    <Download className="w-4 h-4" />
+                    View / Download
+                  </a>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={handleRemoveFile}
-                  disabled={saving}
-                  aria-label="Remove selected document"
-                  className="p-1 text-gray-500 hover:text-red-600 rounded disabled:opacity-50"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Buttons */}
-          <div className="flex items-center justify-between gap-3 pt-4 border-t">
-            <button
-              type="button"
-              onClick={() => navigate("/dashboard")}
-              disabled={saving}
-              className="inline-flex items-center gap-2 btn_base btn_secondary text-[#1b2a5e] border border-[#1b2a5e]/30 hover:bg-[#d2dfff]/30 font-semibold px-5 py-2.5 rounded-lg text-sm disabled:opacity-50"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Cancel
-            </button>
-
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex btn_primary btn_base items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-2.5 rounded-lg text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {saving ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <Save className="w-4 h-4" />
-                  Save Changes
-                </>
               )}
-            </button>
-          </div>
-        </form>
+
+              {/* Upload Option */}
+              {!complaintDoc ? (
+                <label className="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 hover:border-[#1b2a5e] rounded-lg p-4 bg-gray-50 hover:bg-[#d2dfff]/20 cursor-pointer transition-colors">
+                  <Upload className="w-5 h-5 text-[#1b2a5e] mb-1" />
+
+                  <span className="text-xs font-bold text-[#1b2a5e]">
+                    {existingDoc
+                      ? "Click to replace with new PDF"
+                      : "Click to upload PDF"}
+                  </span>
+
+                  <span className="text-[11px] text-gray-500 mt-0.5">
+                    PDF only, Max 1MB
+                  </span>
+
+                  <input
+                    type="file"
+                    accept=".pdf,application/pdf"
+                    onChange={handleFileChange}
+                    disabled={saving}
+                    className="hidden"
+                  />
+                </label>
+              ) : (
+                <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-[#d2dfff]/40 border border-[#1b2a5e]/20 rounded-lg">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <FileCheck className="w-5 h-5 text-[#1b2a5e] shrink-0" />
+
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-[#1b2a5e] truncate">
+                        {complaintDoc.name}
+                      </p>
+
+                      <p className="text-[11px] text-gray-500">
+                        {(complaintDoc.size / 1024).toFixed(1)} KB
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleRemoveFile}
+                    disabled={saving}
+                    aria-label="Remove selected document"
+                    className="p-1 text-gray-500 hover:text-red-600 rounded disabled:opacity-50"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Buttons */}
+            <div className="flex items-center justify-between gap-3 pt-4 border-t">
+              <button
+                type="button"
+                onClick={() => navigate("/dashboard")}
+                disabled={saving}
+                className="inline-flex items-center gap-2 btn_base btn_secondary text-[#1b2a5e] border border-[#1b2a5e]/30 hover:bg-[#d2dfff]/30 font-semibold px-5 py-2.5 rounded-lg text-sm disabled:opacity-50"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex btn_primary btn_base items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-2.5 rounded-lg text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {saving ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <Save className="w-4 h-4" />
+                    Save Changes
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
-    </div>
+    </>
   );
 };
 
