@@ -102,16 +102,18 @@ const Dashboard = () => {
   }, [statsData]);
 
   // Status badge colors
+
+  // Accessible Status Badge Colors
   const getStatusColor = (status) => {
     if (status === "Disposed") {
-      return "bg-[#d1e7dd] text-[#1e8e3e]";
+      return "bg-[#d1e7dd] text-[#14532d]";
     }
 
     if (status === "Under Processing") {
-      return "bg-[#fff3cd] text-[#f26f21]";
+      return "bg-[#fff3cd] text-[#854d0e]";
     }
 
-    return "bg-[#e2e3e5] text-[#383d41]";
+    return "bg-[#e2e3e5] text-[#343a40]";
   };
 
   // Recent complaints pagination

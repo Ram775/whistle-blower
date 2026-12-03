@@ -1909,3 +1909,36 @@ body.low-contrast .login_input {
 }
 
 
+
+/* Password input touch target */
+.password-accessible-input.ant-input-password {
+  min-height: 48px !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+/* Password suffix touch target */
+.password-accessible-input.ant-input-password .ant-input-suffix {
+  min-width: 44px !important;
+  min-height: 44px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin-inline-end: 0 !important;
+}
+
+/* Eye icon clickable area */
+.password-accessible-input.ant-input-password
+  .ant-input-password-icon {
+  width: 44px !important;
+  height: 44px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer;
+}
+
+/* Password text input */
+.password-accessible-input.ant-input-password input {
+  min-height: 44px !important;
+}

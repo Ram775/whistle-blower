@@ -229,313 +229,419 @@ const NewComplaint = () => {
   };
 
   return (
+    <>
+      <Helmet>
+        <title>New Complaint | GIC Re Whistle-Blower Portal</title>
 
- <>
-    <Helmet>
-      <title>New Complaint | GIC Re Whistle-Blower Portal</title>
+        <meta
+          name="description"
+          content="Register and securely submit a new confidential vigilance complaint through the GIC Re Whistle-Blower Portal."
+        />
 
-      <meta
-        name="description"
-        content="Register and securely submit a new confidential vigilance complaint through the GIC Re Whistle-Blower Portal."
-      />
+        <meta name="robots" content="noindex, nofollow" />
+        <meta name="googlebot" content="noindex, nofollow" />
+        <meta name="author" content="GIC Re" />
 
-      <meta name="robots" content="noindex, nofollow" />
-      <meta name="googlebot" content="noindex, nofollow" />
-      <meta name="author" content="GIC Re" />
+        <meta
+          property="og:title"
+          content="New Complaint | GIC Re Whistle-Blower Portal"
+        />
 
-      <meta
-        property="og:title"
-        content="New Complaint | GIC Re Whistle-Blower Portal"
-      />
-      <meta
-        property="og:description"
-        content="Submit a confidential vigilance complaint securely through the GIC Re Whistle-Blower Portal."
-      />
-      <meta property="og:type" content="website" />
-    </Helmet>
+        <meta
+          property="og:description"
+          content="Submit a confidential vigilance complaint securely through the GIC Re Whistle-Blower Portal."
+        />
 
-    <div className="min-h-screen bg-gray-100 py-8 px-4 sm:px-6">
-      <div className="w-full mx-auto space-y-4">
+        <meta property="og:type" content="website" />
+      </Helmet>
 
-        {/* Back Navigation */}
-        <button
-          type="button"
-          onClick={() => navigate("/dashboard")}
-          className="inline-flex items-center gap-1.5 text-sm font-bold text-[#1b2a5e] hover:underline cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to Dashboard</span>
-        </button>
+      <main
+        id="main-content"
+        className="min-h-screen bg-gray-100 py-4 sm:py-6 lg:py-8 px-3 sm:px-6"
+      >
+        <div className="w-full max-w-7xl mx-auto space-y-4">
 
-        {/* Main Card */}
-        <div className="bg-white app_card rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+          {/* Back Navigation */}
+          <button
+            type="button"
+            onClick={() => navigate("/dashboard")}
+            className="inline-flex items-center gap-1.5 text-sm font-bold text-[#1b2a5e] hover:underline cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1b2a5e]"
+          >
+            <ArrowLeft
+              className="w-4 h-4"
+              aria-hidden="true"
+              focusable="false"
+            />
+            <span>Back to Dashboard</span>
+          </button>
 
-          {/* Card Header */}
-          <div className="bg-gradient-to-r from-[#1b2a5e] to-[#2c428c] px-6 py-5 text-white">
-            <h2 className="text-lg sm:text-xl font-bold tracking-tight">
-              Register New Complaint
-            </h2>
+          {/* Main Card */}
+          <div className="w-full bg-white app_card rounded-lg border border-gray-200 shadow-sm overflow-hidden">
 
-            <p className="text-xs text-[#d2dfff] mt-0.5">
-              Submit a confidential vigilance disclosure
-            </p>
-          </div>
+            {/* Card Header */}
+            <div className="bg-gradient-to-r from-[#1b2a5e] to-[#2c428c] px-4 sm:px-6 py-5 text-white">
+              <h1 className="text-lg sm:text-xl font-bold tracking-tight">
+                Register New Complaint
+              </h1>
 
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-6">
-
-            {/* Dropdowns */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#1b2a5e] mb-1.5">
-                  Vigilance Angle <span className="text-red-500">*</span>
-                </label>
-
-                <select
-                  name="determinationof_vigilance_angle_id"
-                  value={formData.determinationof_vigilance_angle_id}
-                  required
-                  onChange={handleChange}
-                  disabled={loading}
-                  className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-lg text-sm text-gray-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a5e]/20 focus:border-[#1b2a5e] transition-all disabled:opacity-60"
-                >
-                  <option value="">Select Vigilance Angle</option>
-
-                  {angles.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#1b2a5e] mb-1.5">
-                  Disclosure Against <span className="text-red-500">*</span>
-                </label>
-
-                <select
-                  name="disclosure_against"
-                  value={formData.disclosure_against}
-                  required
-                  onChange={handleChange}
-                  disabled={loading}
-                  className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-lg text-sm text-gray-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a5e]/20 focus:border-[#1b2a5e] transition-all disabled:opacity-60"
-                >
-                  <option value="">Select Disclosure Against</option>
-
-                  {disclosures.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <p className="text-xs sm:text-sm text-[#d2dfff] mt-1">
+                Submit a confidential vigilance disclosure
+              </p>
             </div>
 
-            {/* Complaint Description */}
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#1b2a5e] mb-1.5">
-                Complaint Description <span className="text-red-500">*</span>
-              </label>
+            {/* Form */}
+            <form
+              onSubmit={handleSubmit}
+              aria-label="Register new complaint"
+              className="p-4 sm:p-6 lg:p-8 space-y-5 sm:space-y-6"
+            >
 
-              <textarea
-                name="complaint_description"
-                value={formData.complaint_description}
-                required
-                rows={4}
-                placeholder="Provide detailed facts, dates, and individuals involved in the incident..."
-                onChange={handleChange}
-                disabled={loading}
-                className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-lg text-sm text-gray-800 placeholder:text-gray-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a5e]/20 focus:border-[#1b2a5e] transition-all disabled:opacity-60"
-              />
-            </div>
+              {/* Dropdowns */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
 
-            {/* Remarks */}
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#1b2a5e] mb-1.5">
-                Additional Remarks{" "}
-                <span className="text-gray-400 font-normal normal-case">
-                  (Optional)
-                </span>
-              </label>
-
-              <textarea
-                name="remarks"
-                value={formData.remarks}
-                rows={2}
-                placeholder="Any supporting context or additional notes..."
-                onChange={handleChange}
-                disabled={loading}
-                className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-lg text-sm text-gray-800 placeholder:text-gray-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a5e]/20 focus:border-[#1b2a5e] transition-all disabled:opacity-60"
-              />
-            </div>
-
-            {/* Document Upload */}
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#1b2a5e] mb-1.5">
-                Supporting Document{" "}
-                <span className="text-gray-400 font-normal normal-case">
-                  (PDF only, Optional, Max 1MB)
-                </span>
-              </label>
-
-              {!complaintDoc ? (
-                <label className={`flex flex-col items-center justify-center border-2 border-dashed border-gray-300 hover:border-[#1b2a5e] rounded-lg p-5 bg-gray-50 hover:bg-[#d2dfff]/20 transition-all ${loading ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}>
-                  <Upload className="w-6 h-6 text-[#1b2a5e] mb-1.5" />
-
-                  <span className="text-sm font-semibold text-[#1b2a5e]">
-                    Click to upload supporting PDF
-                  </span>
-
-                  <span className="text-xs text-gray-500 mt-0.5">
-                    Only .pdf format is supported
-                  </span>
-
-                  <input
-                    type="file"
-                    accept=".pdf,application/pdf"
-                    onChange={handleFileChange}
-                    disabled={loading}
-                    className="hidden"
-                  />
-                </label>
-              ) : (
-                <div className="flex items-center justify-between px-4 py-3 bg-[#d2dfff]/40 border border-[#1b2a5e]/20 rounded-lg">
-
-                  <div className="flex items-center gap-2.5 truncate">
-                    <FileCheck className="w-5 h-5 text-[#1b2a5e] shrink-0" />
-
-                    <div className="truncate">
-                      <p className="text-sm font-semibold text-[#1b2a5e] truncate">
-                        {complaintDoc.name}
-                      </p>
-
-                      <p className="text-xs text-gray-500">
-                        {(complaintDoc.size / 1024).toFixed(1)} KB
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setComplaintDoc(null)}
-                    disabled={loading}
-                    className="p-1 text-gray-500 hover:text-red-600 rounded transition-colors cursor-pointer disabled:opacity-50"
-                    title="Remove file"
+                {/* Vigilance Angle */}
+                <div className="min-w-0">
+                  <label
+                    htmlFor="determinationof_vigilance_angle_id"
+                    className="block text-xs font-bold uppercase tracking-wider text-[#1b2a5e] mb-1.5"
                   >
-                    <X className="w-4 h-4" />
-                  </button>
+                    Vigilance Angle{" "}
+                    <span className="text-red-600" aria-hidden="true">*</span>
+                    <span className="sr-only">Required</span>
+                  </label>
+
+                  <select
+                    id="determinationof_vigilance_angle_id"
+                    name="determinationof_vigilance_angle_id"
+                    value={formData.determinationof_vigilance_angle_id}
+                    required
+                    onChange={handleChange}
+                    disabled={loading}
+                    className="w-full min-w-0 px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-lg text-sm text-gray-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a5e]/30 focus:border-[#1b2a5e] transition-all disabled:opacity-60"
+                  >
+                    <option value="">Select Vigilance Angle</option>
+
+                    {angles.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-              )}
-            </div>
 
-            {/* OTP Verification */}
-            <div className="bg-[#d2dfff]/30 p-4 sm:p-5 rounded-lg border border-[#1b2a5e]/15 space-y-3">
+                {/* Disclosure Against */}
+                <div className="min-w-0">
+                  <label
+                    htmlFor="disclosure_against"
+                    className="block text-xs font-bold uppercase tracking-wider text-[#1b2a5e] mb-1.5"
+                  >
+                    Disclosure Against{" "}
+                    <span className="text-red-600" aria-hidden="true">*</span>
+                    <span className="sr-only">Required</span>
+                  </label>
 
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-bold text-[#1b2a5e] flex items-center gap-1.5">
-                    <Mail className="w-4 h-4" />
-                    <span>Email Verification</span>
-                  </h3>
+                  <select
+                    id="disclosure_against"
+                    name="disclosure_against"
+                    value={formData.disclosure_against}
+                    required
+                    onChange={handleChange}
+                    disabled={loading}
+                    className="w-full min-w-0 px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-lg text-sm text-gray-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a5e]/30 focus:border-[#1b2a5e] transition-all disabled:opacity-60"
+                  >
+                    <option value="">Select Disclosure Against</option>
 
-                  <p className="text-xs text-gray-600 mt-0.5">
-                    {userEmail
-                      ? `Verify your identity via OTP sent to ${userEmail}`
-                      : "Verify your registered email address before submitting"}
-                  </p>
+                    {disclosures.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
+              </div>
 
-                {otpSent && (
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-green-700 bg-green-100 px-2.5 py-0.5 rounded shrink-0">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    OTP Sent
+              {/* Complaint Description */}
+              <div>
+                <label
+                  htmlFor="complaint_description"
+                  className="block text-xs font-bold uppercase tracking-wider text-[#1b2a5e] mb-1.5"
+                >
+                  Complaint Description{" "}
+                  <span className="text-red-600" aria-hidden="true">*</span>
+                  <span className="sr-only">Required</span>
+                </label>
+
+                <textarea
+                  id="complaint_description"
+                  name="complaint_description"
+                  value={formData.complaint_description}
+                  required
+                  rows={4}
+                  placeholder="Provide detailed facts, dates, and individuals involved in the incident..."
+                  onChange={handleChange}
+                  disabled={loading}
+                  className="w-full min-w-0 px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-lg text-sm text-gray-800 placeholder:text-gray-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a5e]/30 focus:border-[#1b2a5e] transition-all disabled:opacity-60 resize-y"
+                />
+              </div>
+
+              {/* Remarks */}
+              <div>
+                <label
+                  htmlFor="remarks"
+                  className="block text-xs font-bold uppercase tracking-wider text-[#1b2a5e] mb-1.5"
+                >
+                  Additional Remarks{" "}
+                  <span className="text-gray-600 font-normal normal-case">
+                    (Optional)
                   </span>
+                </label>
+
+                <textarea
+                  id="remarks"
+                  name="remarks"
+                  value={formData.remarks}
+                  rows={2}
+                  placeholder="Any supporting context or additional notes..."
+                  onChange={handleChange}
+                  disabled={loading}
+                  className="w-full min-w-0 px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-lg text-sm text-gray-800 placeholder:text-gray-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a5e]/30 focus:border-[#1b2a5e] transition-all disabled:opacity-60 resize-y"
+                />
+              </div>
+
+              {/* Document Upload */}
+              <div>
+                <div className="block text-xs font-bold uppercase tracking-wider text-[#1b2a5e] mb-1.5">
+                  Supporting Document{" "}
+                  <span className="text-gray-600 font-normal normal-case">
+                    (PDF only, Optional, Max 1MB)
+                  </span>
+                </div>
+
+                {!complaintDoc ? (
+                  <label
+                    htmlFor="complaint_document"
+                    className={`flex flex-col items-center justify-center border-2 border-dashed border-gray-300 hover:border-[#1b2a5e] rounded-lg p-5 sm:p-6 bg-gray-50 hover:bg-[#d2dfff]/20 transition-all ${
+                      loading
+                        ? "opacity-60 cursor-not-allowed"
+                        : "cursor-pointer"
+                    }`}
+                  >
+                    <Upload
+                      className="w-6 h-6 text-[#1b2a5e] mb-1.5"
+                      aria-hidden="true"
+                      focusable="false"
+                    />
+
+                    <span className="text-sm font-semibold text-[#1b2a5e] text-center">
+                      Click to upload supporting PDF
+                    </span>
+
+                    <span className="text-xs text-gray-600 mt-1 text-center">
+                      Only .pdf format is supported
+                    </span>
+
+                    <input
+                      id="complaint_document"
+                      name="complaint_document"
+                      type="file"
+                      accept=".pdf,application/pdf"
+                      onChange={handleFileChange}
+                      disabled={loading}
+                      className="sr-only"
+                    />
+                  </label>
+                ) : (
+                  <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-3 px-4 py-3 bg-[#d2dfff]/40 border border-[#1b2a5e]/20 rounded-lg">
+
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <FileCheck
+                        className="w-5 h-5 text-[#1b2a5e] shrink-0"
+                        aria-hidden="true"
+                        focusable="false"
+                      />
+
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[#1b2a5e] break-all">
+                          {complaintDoc.name}
+                        </p>
+
+                        <p className="text-xs text-gray-600 mt-0.5">
+                          {(complaintDoc.size / 1024).toFixed(1)} KB
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setComplaintDoc(null)}
+                      disabled={loading}
+                      className="self-end xs:self-center p-2 text-gray-700 hover:text-red-700 rounded transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1b2a5e]"
+                      title="Remove file"
+                      aria-label={`Remove uploaded file ${complaintDoc.name}`}
+                    >
+                      <X
+                        className="w-4 h-4"
+                        aria-hidden="true"
+                        focusable="false"
+                      />
+                    </button>
+                  </div>
                 )}
               </div>
 
-              {!otpSent ? (
-                <button
-                  type="button"
-                  onClick={handleSendOtp}
-                  disabled={otpLoading || loading || !userEmail}
-                  className="inline-flex items-center btn_base btn_primary gap-2 bg-[#1b2a5e] hover:bg-[#2c428c] text-white font-semibold px-4 py-2 rounded-lg text-xs uppercase tracking-wider transition-colors disabled:opacity-60 cursor-pointer"
-                >
-                  {otpLoading ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Sending OTP...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Send className="w-3.5 h-3.5" />
-                      <span>Send Verification OTP</span>
-                    </>
+              {/* OTP Verification */}
+              <section
+                aria-labelledby="email-verification-heading"
+                className="bg-[#d2dfff]/30 p-4 sm:p-5 rounded-lg border border-[#1b2a5e]/20 space-y-3"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+
+                  <div className="min-w-0">
+                    <h2
+                      id="email-verification-heading"
+                      className="text-sm font-bold text-[#1b2a5e] flex items-center gap-1.5"
+                    >
+                      <Mail
+                        className="w-4 h-4 shrink-0"
+                        aria-hidden="true"
+                        focusable="false"
+                      />
+
+                      <span>Email Verification</span>
+                    </h2>
+
+                    <p className="text-xs sm:text-sm text-gray-700 mt-1 break-words">
+                      {userEmail
+                        ? `Verify your identity via OTP sent to ${userEmail}`
+                        : "Verify your registered email address before submitting"}
+                    </p>
+                  </div>
+
+                  {otpSent && (
+                    <span
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-green-800 bg-green-100 px-2.5 py-1 rounded shrink-0 self-start"
+                      role="status"
+                    >
+                      <CheckCircle2
+                        className="w-3.5 h-3.5"
+                        aria-hidden="true"
+                        focusable="false"
+                      />
+                      OTP Sent
+                    </span>
                   )}
-                </button>
-              ) : (
-                <div className="flex flex-wrap items-center gap-3 pt-1">
+                </div>
 
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    placeholder="Enter 6-digit OTP"
-                    value={otp}
-                    onChange={handleOtpChange}
-                    maxLength={6}
-                    required
-                    disabled={loading}
-                    className="px-3.5 py-2 bg-white border border-gray-300 rounded-lg w-44 text-center text-sm font-bold text-[#1b2a5e] tracking-widest focus:outline-none focus:ring-2 focus:ring-[#1b2a5e]/20 focus:border-[#1b2a5e] disabled:opacity-60"
-                  />
-
+                {!otpSent ? (
                   <button
                     type="button"
                     onClick={handleSendOtp}
-                    disabled={otpLoading || loading}
-                    className="text-xs font-bold text-[#1b2a5e] hover:underline cursor-pointer disabled:opacity-50"
+                    disabled={otpLoading || loading || !userEmail}
+                    aria-busy={otpLoading}
+                    className="w-full sm:w-auto inline-flex items-center justify-center btn_base btn_primary gap-2 bg-[#1b2a5e] hover:bg-[#2c428c] text-white font-semibold px-4 py-2.5 rounded-lg text-xs sm:text-sm uppercase tracking-wider transition-colors disabled:opacity-60 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1b2a5e]"
                   >
-                    {otpLoading ? "Resending..." : "Resend OTP"}
+                    {otpLoading ? (
+                      <>
+                        <Loader2
+                          className="w-4 h-4 animate-spin"
+                          aria-hidden="true"
+                          focusable="false"
+                        />
+                        <span>Sending OTP...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Send
+                          className="w-3.5 h-3.5"
+                          aria-hidden="true"
+                          focusable="false"
+                        />
+                        <span>Send Verification OTP</span>
+                      </>
+                    )}
                   </button>
-                </div>
-              )}
-            </div>
-
-            {/* Submit Actions */}
-            <div className="pt-2 flex flex-col sm:flex-row items-center justify-end gap-3 border-t border-gray-100">
-
-              <button
-                type="button"
-                onClick={() => navigate("/dashboard")}
-                disabled={loading}
-                className="inline-flex items-center gap-2 btn_base btn_secondary text-[#1b2a5e] border border-[#1b2a5e]/30 hover:bg-[#d2dfff]/30 font-semibold px-5 py-2.5 rounded-lg text-sm disabled:opacity-50"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                Cancel
-              </button>
-
-              <button
-                type="submit"
-                disabled={loading || !otpSent || !otpToken}
-                className="w-full sm:w-auto btn_base btn_primary inline-flex items-center justify-center gap-2 bg-[#1b2a5e] hover:bg-[#2c428c] text-white font-bold px-6 py-2.5 rounded-lg text-sm transition-colors disabled:opacity-60 cursor-pointer shadow-sm"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Submitting Complaint...</span>
-                  </>
                 ) : (
-                  <span>Submit Complaint</span>
+                  <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
+
+                    <div className="w-full sm:w-auto">
+                      <label
+                        htmlFor="complaint_otp"
+                        className="sr-only"
+                      >
+                        Enter 6-digit OTP
+                      </label>
+
+                      <input
+                        id="complaint_otp"
+                        name="otp"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        placeholder="Enter 6-digit OTP"
+                        value={otp}
+                        onChange={handleOtpChange}
+                        maxLength={6}
+                        required
+                        disabled={loading}
+                        className="px-3.5 py-2.5 bg-white border border-gray-300 rounded-lg w-full sm:w-44 text-center text-sm font-bold text-[#1b2a5e] tracking-widest focus:outline-none focus:ring-2 focus:ring-[#1b2a5e]/30 focus:border-[#1b2a5e] disabled:opacity-60"
+                      />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleSendOtp}
+                      disabled={otpLoading || loading}
+                      aria-busy={otpLoading}
+                      className="w-full sm:w-auto text-sm font-bold text-[#1b2a5e] hover:underline cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1b2a5e] py-2"
+                    >
+                      {otpLoading ? "Resending..." : "Resend OTP"}
+                    </button>
+                  </div>
                 )}
-              </button>
-            </div>
-          </form>
+              </section>
+
+              {/* Submit Actions */}
+              <div className="pt-4 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3 border-t border-gray-200">
+
+                <button
+                  type="button"
+                  onClick={() => navigate("/dashboard")}
+                  disabled={loading}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 btn_base btn_secondary text-[#1b2a5e] border border-[#1b2a5e]/30 hover:bg-[#d2dfff]/30 font-semibold px-5 py-2.5 rounded-lg text-sm disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1b2a5e]"
+                >
+                  <ArrowLeft
+                    className="w-4 h-4"
+                    aria-hidden="true"
+                    focusable="false"
+                  />
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={loading || !otpSent || !otpToken}
+                  aria-busy={loading}
+                  className="w-full sm:w-auto btn_base btn_primary inline-flex items-center justify-center gap-2 bg-[#1b2a5e] hover:bg-[#2c428c] text-white font-bold px-6 py-2.5 rounded-lg text-sm transition-colors disabled:opacity-60 cursor-pointer shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1b2a5e]"
+                >
+                  {loading ? (
+                    <>
+                      <Loader2
+                        className="w-4 h-4 animate-spin"
+                        aria-hidden="true"
+                        focusable="false"
+                      />
+                      <span>Submitting Complaint...</span>
+                    </>
+                  ) : (
+                    <span>Submit Complaint</span>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
-      </div>
-    </div>
-     </>
+      </main>
+    </>
   );
 };
 

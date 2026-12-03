@@ -1,3 +1,4 @@
+
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -28,12 +29,12 @@ const ForgotPassword = () => {
     return () => {
       if (timerRef.current) {
         clearInterval(timerRef.current);
+        timerRef.current = null;
       }
     };
   }, []);
 
-  /* ---------- VALIDATION HELPERS ---------- */
-
+  // VALIDATION HELPERS
   const validateField = (name, value) => {
     let error = "";
     const trimmed = value.trim();
@@ -79,8 +80,7 @@ const ForgotPassword = () => {
     return Object.keys(newErrors).length === 0;
   };
 
-  /* ---------- HANDLE CHANGE ---------- */
-
+  // HANDLE CHANGE
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -93,11 +93,13 @@ const ForgotPassword = () => {
     if (name === "email" && finalValue !== email) {
       setOtpToken("");
       setStep(1);
+
       setFormData((prev) => ({
         ...prev,
         email: finalValue,
         otp: "",
       }));
+
       setErrors({});
 
       if (timerRef.current) {
@@ -122,8 +124,7 @@ const ForgotPassword = () => {
     }
   };
 
-  /* ---------- RESEND TIMER ---------- */
-
+  // RESEND TIMER
   const startResendTimer = useCallback(() => {
     if (timerRef.current) {
       clearInterval(timerRef.current);
@@ -144,8 +145,7 @@ const ForgotPassword = () => {
     }, 1000);
   }, []);
 
-  /* ---------- REQUEST LOCK ---------- */
-
+  // REQUEST LOCK
   const startRequest = () => {
     if (requestRef.current) return false;
 
@@ -160,8 +160,7 @@ const ForgotPassword = () => {
     setLoading(false);
   };
 
-  /* ---------- STEP 1: SEND OTP ---------- */
-
+  // STEP 1: SEND OTP
   const handleSendOtp = async (e) => {
     e.preventDefault();
 
@@ -169,12 +168,16 @@ const ForgotPassword = () => {
     if (!startRequest()) return;
 
     try {
-      const response = await api.post("/users/forgot-password/send-otp", {
-        email: email.trim(),
-      });
+      const response = await api.post(
+        "/users/forgot-password/send-otp",
+        {
+          email: email.trim(),
+        }
+      );
 
       if (response?.data?.status) {
         setOtpToken(response.data.otp_token);
+
         setFormData((prev) => ({
           ...prev,
           otp: "",
@@ -186,21 +189,27 @@ const ForgotPassword = () => {
 
         notify.success("OTP sent to your email!");
       } else {
-        notify.error(response?.data?.message || "Unable to send OTP.");
+        notify.error(
+          response?.data?.message || "Unable to send OTP."
+        );
       }
     } catch (error) {
-      notify.error(error.response?.data?.message || "Email not registered");
+      notify.error(
+        error.response?.data?.message ||
+          error.message ||
+          "Unable to send OTP. Please check your connection and try again."
+      );
     } finally {
       endRequest();
     }
   };
 
-  /* ---------- STEP 2: VERIFY OTP ---------- */
-
+  // STEP 2: VERIFY OTP
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
 
     if (!validateForm()) return;
+
     if (!otpToken) {
       notify.error("OTP session expired. Please request a new OTP.");
       setStep(1);
@@ -210,37 +219,50 @@ const ForgotPassword = () => {
     if (!startRequest()) return;
 
     try {
-      const response = await api.post("/users/forgot-password/verify-otp", {
-        email: email.trim(),
-        otp: otp,
-        otp_token: otpToken,
-      });
+      const response = await api.post(
+        "/users/forgot-password/verify-otp",
+        {
+          email: email.trim(),
+          otp,
+          otp_token: otpToken,
+        }
+      );
 
       if (response?.data?.status) {
-        notify.success("OTP verified! Reset link sent to your email.");
+        notify.success(
+          "OTP verified! Reset link sent to your email."
+        );
 
         setOtpToken("");
         navigate("/admin/login", { replace: true });
       } else {
-        notify.error(response?.data?.message || "OTP verification failed.");
+        notify.error(
+          response?.data?.message || "OTP verification failed."
+        );
       }
     } catch (error) {
-      notify.error(error.response?.data?.message || "Invalid OTP");
+      notify.error(
+        error.response?.data?.message ||
+          error.message ||
+          "OTP verification failed. Please try again."
+      );
     } finally {
       endRequest();
     }
   };
 
-  /* ---------- RESEND OTP ---------- */
-
+  // RESEND OTP
   const handleResendOtp = async () => {
-    if (resendTimer > 0) return;
+    if (resendTimer > 0 || loading) return;
     if (!startRequest()) return;
 
     try {
-      const response = await api.post("/users/forgot-password/send-otp", {
-        email: email.trim(),
-      });
+      const response = await api.post(
+        "/users/forgot-password/send-otp",
+        {
+          email: email.trim(),
+        }
+      );
 
       if (response?.data?.status) {
         setOtpToken(response.data.otp_token);
@@ -255,17 +277,22 @@ const ForgotPassword = () => {
 
         notify.success("OTP sent to your email.");
       } else {
-        notify.error(response?.data?.message || "Failed to resend OTP.");
+        notify.error(
+          response?.data?.message || "Failed to resend OTP."
+        );
       }
     } catch (error) {
-      notify.error(error.response?.data?.message || "Failed to resend OTP");
+      notify.error(
+        error.response?.data?.message ||
+          error.message ||
+          "Unable to resend OTP. Please try again."
+      );
     } finally {
       endRequest();
     }
   };
 
-  /* ---------- CHANGE EMAIL ---------- */
-
+  // CHANGE EMAIL
   const handleChangeEmail = () => {
     setStep(1);
     setOtpToken("");
@@ -303,21 +330,24 @@ const ForgotPassword = () => {
           property="og:title"
           content="Forgot Password | GIC Re Whistle-Blower Portal"
         />
+
         <meta
           property="og:description"
           content="Secure administrator password recovery through email OTP verification."
         />
+
         <meta property="og:type" content="website" />
       </Helmet>
 
-      <div className="min-h-screen flex items-center justify-center bg-[#f4f6f9] p-3 sm:p-4 md:p-6 lg:p-8">
+      <main className="min-h-screen flex items-center justify-center bg-[#f4f6f9] p-3 sm:p-4 md:p-6 lg:p-8">
         <div className="w-full max-w-6xl bg-white rounded-2xl shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-2 min-h-[auto] lg:min-h-[600px]">
+
           {/* LEFT PANEL */}
           <div className="hidden sm:flex bg-[#EEEEEE] flex-col items-center justify-between px-6 sm:px-8 md:px-10 lg:px-8 xl:px-12 py-8 sm:py-10 md:py-12 text-center border-b lg:border-b-0 lg:border-r border-gray-200">
             <div className="flex flex-col items-center justify-center w-full flex-1">
               <img
                 src="/images/logo.png"
-                alt="Portal Logo"
+                alt="GIC Re Portal Logo"
                 className="w-auto h-14 sm:h-16 md:h-20 lg:h-24 object-contain mb-6 sm:mb-8"
               />
 
@@ -325,16 +355,19 @@ const ForgotPassword = () => {
                 GIC Re
               </h1>
 
-              <h2 className="text-2xl sm:text-3xl md:text-[38px] font-bold leading-tight tracking-wide text-gray-800 mt-2">
+              <h2 className="text-2xl sm:text-3xl md:text-[38px] font-bold leading-tight tracking-wide text-gray-900 mt-2">
                 Vigilance Portal
               </h2>
 
-              <div className="flex items-center gap-2 mt-5 sm:mt-6 mb-5">
+              <div
+                className="flex items-center gap-2 mt-5 sm:mt-6 mb-5"
+                aria-hidden="true"
+              >
                 <div className="w-12 h-1 bg-[#162f6a] rounded-full" />
-                <div className="w-6 h-1 bg-yellow-400 rounded-full" />
+                <div className="w-6 h-1 bg-yellow-500 rounded-full" />
               </div>
 
-              <p className="text-sm sm:text-base md:text-lg leading-7 sm:leading-8 max-w-xs sm:max-w-sm text-gray-600 px-2">
+              <p className="text-sm sm:text-base md:text-lg leading-7 sm:leading-8 max-w-xs sm:max-w-sm text-gray-700 px-2">
                 Secure Digital Access to the GIC Re Vigilance Portal. Your
                 information is protected with secure authentication and a
                 reliable digital access system.
@@ -342,11 +375,11 @@ const ForgotPassword = () => {
             </div>
 
             <div className="text-center mt-8 sm:mt-10 md:mt-12">
-              <p className="text-sm sm:text-base font-semibold text-gray-700">
+              <p className="text-sm sm:text-base font-semibold text-gray-800">
                 GIC Re - Vigilance Portal
               </p>
 
-              <p className="text-xs sm:text-sm text-gray-500 mt-2">
+              <p className="text-xs sm:text-sm text-gray-700 mt-2">
                 © {new Date().getFullYear()} GIC Re. All Rights Reserved.
               </p>
             </div>
@@ -355,14 +388,21 @@ const ForgotPassword = () => {
           {/* RIGHT PANEL */}
           <div className="flex items-center justify-center px-4 sm:px-6 md:px-10 lg:px-12 xl:px-16 py-8 sm:py-10 md:py-12 bg-white">
             <div className="w-full max-w-md">
+
               {/* HEADER */}
               <div className="mb-6 sm:mb-8 md:mb-9">
                 <div className="flex items-center gap-3 mb-3">
                   <div className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-[#eaf1fc] text-[#0754a0]">
                     {step === 1 ? (
-                      <Mail className="w-5 h-5" />
+                      <Mail
+                        className="w-5 h-5"
+                        aria-hidden="true"
+                      />
                     ) : (
-                      <KeyRound className="w-5 h-5" />
+                      <KeyRound
+                        className="w-5 h-5"
+                        aria-hidden="true"
+                      />
                     )}
                   </div>
 
@@ -371,7 +411,7 @@ const ForgotPassword = () => {
                       {step === 1 ? "Forgot Password?" : "Enter OTP"}
                     </h2>
 
-                    <p className="text-xs sm:text-sm text-gray-500 mt-1">
+                    <p className="text-xs sm:text-sm text-gray-700 mt-1">
                       {step === 1
                         ? "Enter your email to receive an OTP"
                         : `Enter the OTP sent to ${email}`}
@@ -381,16 +421,23 @@ const ForgotPassword = () => {
               </div>
 
               {/* STEP INDICATOR */}
-              <div className="flex items-center gap-2 mb-6">
+              <div
+                className="flex items-center gap-2 mb-6"
+                role="progressbar"
+                aria-label="Password recovery progress"
+                aria-valuemin={1}
+                aria-valuemax={2}
+                aria-valuenow={step}
+              >
                 <div
                   className={`flex-1 h-1.5 rounded-full ${
-                    step >= 1 ? "bg-[#0754a0]" : "bg-gray-200"
+                    step >= 1 ? "bg-[#0754a0]" : "bg-gray-300"
                   }`}
                 />
 
                 <div
                   className={`flex-1 h-1.5 rounded-full ${
-                    step >= 2 ? "bg-[#0754a0]" : "bg-gray-200"
+                    step >= 2 ? "bg-[#0754a0]" : "bg-gray-300"
                   }`}
                 />
               </div>
@@ -399,20 +446,33 @@ const ForgotPassword = () => {
               {step === 1 && (
                 <form onSubmit={handleSendOtp} noValidate>
                   <div className="mb-4 sm:mb-5">
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
-                      Email Address <span className="text-red-500">*</span>
+                    <label
+                      htmlFor="forgot-email"
+                      className="block text-xs sm:text-sm font-medium text-gray-800 mb-1.5 sm:mb-2"
+                    >
+                      Email Address{" "}
+                      <span className="text-red-700" aria-hidden="true">
+                        *
+                      </span>
                     </label>
 
                     <div className="relative">
-                      <Mail className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Mail
+                        className="w-4 h-4 text-[#52627a] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        aria-hidden="true"
+                      />
 
                       <input
+                        id="forgot-email"
                         type="email"
                         name="email"
                         value={email}
                         onChange={handleChange}
                         onBlur={(e) => {
-                          const error = validateField("email", e.target.value);
+                          const error = validateField(
+                            "email",
+                            e.target.value
+                          );
 
                           setErrors((prev) => ({
                             ...prev,
@@ -422,16 +482,24 @@ const ForgotPassword = () => {
                         placeholder="admin@gicre.in"
                         autoComplete="email"
                         maxLength={254}
-                        className={`w-full h-11 sm:h-12 pl-10 pr-3 sm:pr-4 bg-[#eaf1fc] border rounded-lg text-sm sm:text-base text-gray-800 placeholder:text-gray-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition ${
+                        aria-invalid={Boolean(errors.email)}
+                        aria-describedby={
+                          errors.email ? "email-error" : undefined
+                        }
+                        className={`w-full h-11 sm:h-12 pl-10 pr-3 sm:pr-4 bg-[#eaf1fc] border rounded-lg text-sm sm:text-base text-gray-900 placeholder:text-[#52627a] outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100 transition ${
                           errors.email
-                            ? "border-red-400 focus:border-red-500 focus:ring-red-100"
-                            : "border-gray-200"
+                            ? "border-red-700 focus:border-red-700 focus:ring-red-100"
+                            : "border-gray-400"
                         }`}
                       />
                     </div>
 
                     {errors.email && (
-                      <p className="mt-1.5 text-xs text-red-600">
+                      <p
+                        id="email-error"
+                        role="alert"
+                        className="mt-1.5 text-xs text-red-700 font-medium"
+                      >
                         {errors.email}
                       </p>
                     )}
@@ -440,17 +508,23 @@ const ForgotPassword = () => {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full h-11 sm:h-12 bg-[#0754a0] hover:bg-[#003b78] text-white text-sm sm:text-base font-semibold rounded-lg shadow-md hover:shadow-lg transition duration-300 disabled:bg-blue-300 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    className="w-full min-h-[44px] h-11 sm:h-12 bg-[#0754a0] hover:bg-[#003b78] text-white text-sm sm:text-base font-semibold rounded-lg shadow-md hover:shadow-lg transition duration-300 disabled:bg-[#0754a0] disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                   >
                     {loading ? (
                       <>
-                        <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                        <span
+                          className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"
+                          aria-hidden="true"
+                        />
                         <span>Sending OTP...</span>
                       </>
                     ) : (
                       <>
                         <span>Send OTP</span>
-                        <ArrowRight className="w-4 h-4" />
+                        <ArrowRight
+                          className="w-4 h-4"
+                          aria-hidden="true"
+                        />
                       </>
                     )}
                   </button>
@@ -461,20 +535,33 @@ const ForgotPassword = () => {
               {step === 2 && (
                 <form onSubmit={handleVerifyOtp} noValidate>
                   <div className="mb-4 sm:mb-5">
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
-                      Enter OTP <span className="text-red-500">*</span>
+                    <label
+                      htmlFor="forgot-otp"
+                      className="block text-xs sm:text-sm font-medium text-gray-800 mb-1.5 sm:mb-2"
+                    >
+                      Enter OTP{" "}
+                      <span className="text-red-700" aria-hidden="true">
+                        *
+                      </span>
                     </label>
 
                     <div className="relative">
-                      <KeyRound className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <KeyRound
+                        className="w-4 h-4 text-[#52627a] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        aria-hidden="true"
+                      />
 
                       <input
+                        id="forgot-otp"
                         type="text"
                         name="otp"
                         value={otp}
                         onChange={handleChange}
                         onBlur={(e) => {
-                          const error = validateField("otp", e.target.value);
+                          const error = validateField(
+                            "otp",
+                            e.target.value
+                          );
 
                           setErrors((prev) => ({
                             ...prev,
@@ -485,26 +572,34 @@ const ForgotPassword = () => {
                         maxLength={6}
                         inputMode="numeric"
                         autoComplete="one-time-code"
-                        className={`w-full h-11 sm:h-12 pl-10 pr-3 sm:pr-4 bg-[#eaf1fc] border rounded-lg text-sm sm:text-base text-gray-800 placeholder:text-gray-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition tracking-[0.4em] font-semibold ${
+                        aria-invalid={Boolean(errors.otp)}
+                        aria-describedby={
+                          errors.otp ? "otp-error" : undefined
+                        }
+                        className={`w-full h-11 sm:h-12 pl-10 pr-3 sm:pr-4 bg-[#eaf1fc] border rounded-lg text-sm sm:text-base text-gray-900 placeholder:text-[#52627a] outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100 transition tracking-[0.4em] font-semibold ${
                           errors.otp
-                            ? "border-red-400 focus:border-red-500 focus:ring-red-100"
-                            : "border-gray-200"
+                            ? "border-red-700 focus:border-red-700 focus:ring-red-100"
+                            : "border-gray-400"
                         }`}
                       />
                     </div>
 
                     {errors.otp && (
-                      <p className="mt-1.5 text-xs text-red-600">
+                      <p
+                        id="otp-error"
+                        role="alert"
+                        className="mt-1.5 text-xs text-red-700 font-medium"
+                      >
                         {errors.otp}
                       </p>
                     )}
 
-                    <div className="flex items-center justify-between mt-2">
+                    <div className="flex items-center justify-between mt-3 gap-3">
                       <button
                         type="button"
                         onClick={handleChangeEmail}
                         disabled={loading}
-                        className="text-xs sm:text-sm text-blue-700 font-semibold hover:text-blue-900 hover:underline disabled:opacity-50"
+                        className="min-h-[44px] text-xs sm:text-sm text-[#0754a0] font-semibold hover:text-[#003b78] hover:underline disabled:opacity-60"
                       >
                         Change Email?
                       </button>
@@ -513,7 +608,7 @@ const ForgotPassword = () => {
                         type="button"
                         onClick={handleResendOtp}
                         disabled={resendTimer > 0 || loading}
-                        className="text-xs sm:text-sm font-semibold disabled:text-gray-400 disabled:cursor-not-allowed text-blue-700 hover:text-blue-900 hover:underline"
+                        className="min-h-[44px] text-xs sm:text-sm font-semibold disabled:text-gray-600 disabled:cursor-not-allowed text-[#0754a0] hover:text-[#003b78] hover:underline"
                       >
                         {resendTimer > 0
                           ? `Resend in ${resendTimer}s`
@@ -525,17 +620,23 @@ const ForgotPassword = () => {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full h-11 sm:h-12 bg-[#0754a0] hover:bg-[#003b78] text-white text-sm sm:text-base font-semibold rounded-lg shadow-md hover:shadow-lg transition duration-300 disabled:bg-blue-300 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    className="w-full min-h-[44px] h-11 sm:h-12 bg-[#0754a0] hover:bg-[#003b78] text-white text-sm sm:text-base font-semibold rounded-lg shadow-md hover:shadow-lg transition duration-300 disabled:bg-[#0754a0] disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                   >
                     {loading ? (
                       <>
-                        <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                        <span
+                          className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"
+                          aria-hidden="true"
+                        />
                         <span>Verifying...</span>
                       </>
                     ) : (
                       <>
                         <span>Verify OTP &amp; Send Reset Link</span>
-                        <ArrowRight className="w-4 h-4" />
+                        <ArrowRight
+                          className="w-4 h-4"
+                          aria-hidden="true"
+                        />
                       </>
                     )}
                   </button>
@@ -543,19 +644,22 @@ const ForgotPassword = () => {
               )}
 
               {/* BACK TO LOGIN */}
-              <div className="text-center mt-6 sm:mt-7 text-xs sm:text-sm text-gray-600">
+              <div className="text-center mt-6 sm:mt-7 text-xs sm:text-sm text-gray-700">
                 <Link
                   to="/admin/login"
-                  className="inline-flex items-center text-blue-700 font-semibold hover:text-blue-900 hover:underline"
+                  className="min-h-[44px] inline-flex items-center justify-center text-[#0754a0] font-semibold hover:text-[#003b78] hover:underline"
                 >
-                  <ArrowLeft className="w-4 h-4 mr-1" />
+                  <ArrowLeft
+                    className="w-4 h-4 mr-1"
+                    aria-hidden="true"
+                  />
                   Back to Login
                 </Link>
               </div>
             </div>
           </div>
         </div>
-      </div>
+      </main>
     </>
   );
 };

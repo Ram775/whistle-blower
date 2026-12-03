@@ -1,3 +1,4 @@
+
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -56,14 +57,12 @@ const EditComplaint = () => {
         masterService.getPublicDisclosures(),
       ]);
 
-      // Master Data
       setAngles(Array.isArray(anglesRes?.data) ? anglesRes.data : []);
 
       setDisclosures(
-        Array.isArray(disclosuresRes?.data) ? disclosuresRes.data : [],
+        Array.isArray(disclosuresRes?.data) ? disclosuresRes.data : []
       );
 
-      // Complaint Data
       if (!complaintRes?.status || !complaintRes?.data) {
         setError("Complaint details not found.");
         return;
@@ -71,10 +70,8 @@ const EditComplaint = () => {
 
       const c = complaintRes.data;
 
-      // Only Pending Complaints Can Be Edited
       if (Number(c.complaint_status) !== 1) {
         toast.error("Only pending complaints can be modified.");
-
         navigate("/dashboard", { replace: true });
         return;
       }
@@ -90,7 +87,6 @@ const EditComplaint = () => {
       setExistingDoc(c.complaint_document || null);
     } catch (err) {
       console.error("Fetch complaint error:", err);
-
       setError(err?.response?.data?.message || "Failed to load complaint.");
     } finally {
       setLoading(false);
@@ -120,13 +116,11 @@ const EditComplaint = () => {
     // Reset input so the same file can be selected again
     e.target.value = "";
 
-    // File Size Validation
     if (file.size > 1024 * 1024) {
       toast.error("File size must be less than 1MB.");
       return;
     }
 
-    // PDF Validation
     const isPdf =
       file.type === "application/pdf" ||
       file.name.toLowerCase().endsWith(".pdf");
@@ -176,7 +170,6 @@ const EditComplaint = () => {
 
       if (response?.status) {
         toast.success("Complaint updated successfully!");
-
         navigate("/dashboard", { replace: true });
       } else {
         toast.error(response?.message || "Failed to update complaint.");
@@ -185,7 +178,7 @@ const EditComplaint = () => {
       console.error("Update complaint error:", err);
 
       toast.error(
-        err?.response?.data?.message || "Failed to update complaint.",
+        err?.response?.data?.message || "Failed to update complaint."
       );
     } finally {
       setSaving(false);
@@ -193,7 +186,7 @@ const EditComplaint = () => {
   };
 
   const inputClass =
-    "w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-lg text-sm text-gray-800 placeholder:text-gray-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a5e]/20 focus:border-[#1b2a5e] transition-all";
+    "w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-lg text-sm text-gray-800 placeholder:text-gray-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a5e]/20 focus:border-[#1b2a5e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1b2a5e] transition-all disabled:opacity-60 disabled:cursor-not-allowed";
 
   const labelClass =
     "block text-xs font-bold uppercase tracking-wider text-[#1b2a5e] mb-1.5";
@@ -201,50 +194,63 @@ const EditComplaint = () => {
   // Loading State
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100 gap-3">
-        <Loader2 className="w-8 h-8 animate-spin text-[#1b2a5e]" />
-        <p className="text-sm text-gray-500 font-medium">
+      <main
+        className="flex flex-col items-center justify-center min-h-screen bg-gray-100 gap-3"
+        aria-busy="true"
+        aria-label="Loading complaint details"
+      >
+        <Loader2
+          aria-hidden="true"
+          className="w-8 h-8 animate-spin text-[#1b2a5e]"
+        />
+
+        <p role="status" className="text-sm text-gray-500 font-medium">
           Loading complaint details...
         </p>
-      </div>
+      </main>
     );
   }
 
   // Error State
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
+      <main className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
         <div className="bg-white border border-gray-200 rounded-xl shadow-sm p-8 max-w-md w-full text-center">
-          <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-4">
+          <div
+            aria-hidden="true"
+            className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-4"
+          >
             <AlertCircle className="w-6 h-6 text-red-500" />
           </div>
 
-          <h2 className="text-lg font-bold text-gray-900 mb-2">
+          <h1 className="text-lg font-bold text-gray-900 mb-2">
             Unable to Load Complaint
-          </h2>
+          </h1>
 
-          <p className="text-sm text-gray-500 mb-6">{error}</p>
+          <p role="alert" className="text-sm text-gray-500 mb-6">
+            {error}
+          </p>
 
           <div className="flex justify-center gap-3">
             <button
               type="button"
               onClick={() => navigate("/dashboard")}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-gray-300 text-gray-700 text-sm font-semibold hover:bg-gray-50"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-gray-300 text-gray-700 text-sm font-semibold hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft aria-hidden="true" className="w-4 h-4" />
               Dashboard
             </button>
 
             <button
               type="button"
               onClick={fetchData}
-              className="px-4 py-2.5 rounded-lg bg-[#1b2a5e] text-white text-sm font-semibold hover:bg-[#2c428c]"
+              className="px-4 py-2.5 rounded-lg bg-[#1b2a5e] text-white text-sm font-semibold hover:bg-[#2c428c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
             >
               Retry
             </button>
           </div>
         </div>
-      </div>
+      </main>
     );
   }
 
@@ -266,48 +272,71 @@ const EditComplaint = () => {
           property="og:title"
           content="Edit Complaint | GIC Re Whistle-Blower Portal"
         />
+
         <meta
           property="og:description"
           content="Securely update your pending whistleblower complaint details."
         />
+
         <meta property="og:type" content="website" />
       </Helmet>
-      <div className="min-h-screen bg-gray-100 py-5 px-4">
+
+      {/* MAIN LANDMARK */}
+      <main
+        id="main-content"
+        className="min-h-screen bg-gray-100 py-5 px-4"
+      >
         {/* Back Button */}
         <button
           type="button"
           onClick={() => navigate("/dashboard")}
-          className="inline-flex items-center justify-center gap-2 text-blue-900 px-1 py-2 text-xs font-semibold transition-colors hover:text-blue-700"
+          className="inline-flex items-center justify-center gap-2 text-blue-900 px-1 py-2 text-xs font-semibold transition-colors hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 rounded"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft aria-hidden="true" className="w-4 h-4" />
           Back to Dashboard
         </button>
 
         <div className="w-full mx-auto bg-white rounded border border-gray-200 shadow-sm overflow-hidden">
+
           {/* Header */}
-          <div className="bg-gradient-to-r from-[#1b2a5e] to-[#2c428c] px-6 py-5 text-white">
-            <h2 className="text-xl font-bold">Edit Complaint</h2>
+          <header className="bg-gradient-to-r from-[#1b2a5e] to-[#2c428c] px-6 py-5 text-white">
+            <h1 className="text-xl font-bold">
+              Edit Complaint
+            </h1>
 
             <p className="text-xs text-[#d2dfff] mt-1">
               Update your complaint details. Original submission time cannot be
               changed.
             </p>
-          </div>
+          </header>
 
           {/* Form */}
-          <form onSubmit={handleSubmit} className="p-6 space-y-5">
+          <form
+            onSubmit={handleSubmit}
+            className="p-6 space-y-5"
+            aria-label="Edit complaint form"
+          >
+
             {/* Vigilance Angle */}
             <div>
-              <label className={labelClass}>
-                Vigilance Angle <span className="text-red-500">*</span>
+              <label
+                htmlFor="determinationof_vigilance_angle_id"
+                className={labelClass}
+              >
+                Vigilance Angle{" "}
+                <span className="text-red-500" aria-hidden="true">
+                  *
+                </span>
               </label>
 
               <select
+                id="determinationof_vigilance_angle_id"
                 name="determinationof_vigilance_angle_id"
                 value={formData.determinationof_vigilance_angle_id}
                 onChange={handleChange}
                 required
                 disabled={saving}
+                aria-required="true"
                 className={inputClass}
               >
                 <option value="">Select Vigilance Angle</option>
@@ -322,16 +351,24 @@ const EditComplaint = () => {
 
             {/* Disclosure Against */}
             <div>
-              <label className={labelClass}>
-                Disclosure Against <span className="text-red-500">*</span>
+              <label
+                htmlFor="disclosure_against"
+                className={labelClass}
+              >
+                Disclosure Against{" "}
+                <span className="text-red-500" aria-hidden="true">
+                  *
+                </span>
               </label>
 
               <select
+                id="disclosure_against"
                 name="disclosure_against"
                 value={formData.disclosure_against}
                 onChange={handleChange}
                 required
                 disabled={saving}
+                aria-required="true"
                 className={inputClass}
               >
                 <option value="">Select Disclosure Against</option>
@@ -346,17 +383,25 @@ const EditComplaint = () => {
 
             {/* Complaint Description */}
             <div>
-              <label className={labelClass}>
-                Complaint Description <span className="text-red-500">*</span>
+              <label
+                htmlFor="complaint_description"
+                className={labelClass}
+              >
+                Complaint Description{" "}
+                <span className="text-red-500" aria-hidden="true">
+                  *
+                </span>
               </label>
 
               <textarea
+                id="complaint_description"
                 name="complaint_description"
                 value={formData.complaint_description}
                 onChange={handleChange}
                 required
                 disabled={saving}
                 rows={4}
+                aria-required="true"
                 className={`${inputClass} resize-y min-h-[110px]`}
                 placeholder="Enter complaint description..."
               />
@@ -364,9 +409,15 @@ const EditComplaint = () => {
 
             {/* Remarks */}
             <div>
-              <label className={labelClass}>Remarks</label>
+              <label
+                htmlFor="remarks"
+                className={labelClass}
+              >
+                Remarks
+              </label>
 
               <textarea
+                id="remarks"
                 name="remarks"
                 value={formData.remarks}
                 onChange={handleChange}
@@ -379,7 +430,10 @@ const EditComplaint = () => {
 
             {/* Supporting Document */}
             <div>
-              <label className={labelClass}>
+              <label
+                className={labelClass}
+                htmlFor="complaint_document"
+              >
                 Supporting Document (PDF, max 1MB)
               </label>
 
@@ -387,7 +441,10 @@ const EditComplaint = () => {
               {existingDoc && !complaintDoc && (
                 <div className="mb-3 flex items-center justify-between gap-3 px-4 py-3 bg-blue-50 border border-blue-200 rounded-lg">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <FileText className="w-5 h-5 text-blue-600 shrink-0" />
+                    <FileText
+                      aria-hidden="true"
+                      className="w-5 h-5 text-blue-600 shrink-0"
+                    />
 
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-blue-800">
@@ -404,22 +461,34 @@ const EditComplaint = () => {
                     href={`${
                       import.meta.env.VITE_UPLOAD_BASE_URL
                     }/complaintdocument/${encodeURIComponent(
-                      existingDoc.split("/").pop(),
+                      existingDoc.split("/").pop()
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-blue-600 hover:text-blue-800 font-bold text-xs px-3 py-1.5 rounded bg-white border border-blue-300 hover:bg-blue-50 shrink-0"
+                    className="inline-flex items-center gap-1.5 text-blue-600 hover:text-blue-800 font-bold text-xs px-3 py-1.5 rounded bg-white border border-blue-300 hover:bg-blue-50 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                   >
-                    <Download className="w-4 h-4" />
+                    <Download
+                      aria-hidden="true"
+                      className="w-4 h-4"
+                    />
                     View / Download
+                    <span className="sr-only">
+                      (opens in a new tab)
+                    </span>
                   </a>
                 </div>
               )}
 
               {/* Upload Option */}
               {!complaintDoc ? (
-                <label className="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 hover:border-[#1b2a5e] rounded-lg p-4 bg-gray-50 hover:bg-[#d2dfff]/20 cursor-pointer transition-colors">
-                  <Upload className="w-5 h-5 text-[#1b2a5e] mb-1" />
+                <label
+                  htmlFor="complaint_document"
+                  className="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 hover:border-[#1b2a5e] rounded-lg p-4 bg-gray-50 hover:bg-[#d2dfff]/20 cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-[#1b2a5e] focus-within:ring-offset-2"
+                >
+                  <Upload
+                    aria-hidden="true"
+                    className="w-5 h-5 text-[#1b2a5e] mb-1"
+                  />
 
                   <span className="text-xs font-bold text-[#1b2a5e]">
                     {existingDoc
@@ -432,17 +501,22 @@ const EditComplaint = () => {
                   </span>
 
                   <input
+                    id="complaint_document"
                     type="file"
                     accept=".pdf,application/pdf"
                     onChange={handleFileChange}
                     disabled={saving}
-                    className="hidden"
+                    aria-describedby="complaint_document_help"
+                    className="sr-only"
                   />
                 </label>
               ) : (
                 <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-[#d2dfff]/40 border border-[#1b2a5e]/20 rounded-lg">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <FileCheck className="w-5 h-5 text-[#1b2a5e] shrink-0" />
+                    <FileCheck
+                      aria-hidden="true"
+                      className="w-5 h-5 text-[#1b2a5e] shrink-0"
+                    />
 
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-[#1b2a5e] truncate">
@@ -459,13 +533,23 @@ const EditComplaint = () => {
                     type="button"
                     onClick={handleRemoveFile}
                     disabled={saving}
-                    aria-label="Remove selected document"
-                    className="p-1 text-gray-500 hover:text-red-600 rounded disabled:opacity-50"
+                    aria-label={`Remove selected document ${complaintDoc.name}`}
+                    className="p-1 text-gray-500 hover:text-red-600 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:opacity-50"
                   >
-                    <X className="w-4 h-4" />
+                    <X
+                      aria-hidden="true"
+                      className="w-4 h-4"
+                    />
                   </button>
                 </div>
               )}
+
+              <p
+                id="complaint_document_help"
+                className="sr-only"
+              >
+                Upload a PDF document with a maximum file size of 1 megabyte.
+              </p>
             </div>
 
             {/* Buttons */}
@@ -474,25 +558,35 @@ const EditComplaint = () => {
                 type="button"
                 onClick={() => navigate("/dashboard")}
                 disabled={saving}
-                className="inline-flex items-center gap-2 btn_base btn_secondary text-[#1b2a5e] border border-[#1b2a5e]/30 hover:bg-[#d2dfff]/30 font-semibold px-5 py-2.5 rounded-lg text-sm disabled:opacity-50"
+                className="inline-flex items-center gap-2 btn_base btn_secondary text-[#1b2a5e] border border-[#1b2a5e]/30 hover:bg-[#d2dfff]/30 font-semibold px-5 py-2.5 rounded-lg text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50"
               >
-                <ArrowLeft className="w-4 h-4" />
+                <ArrowLeft
+                  aria-hidden="true"
+                  className="w-4 h-4"
+                />
                 Cancel
               </button>
 
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex btn_primary btn_base items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-2.5 rounded-lg text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                aria-busy={saving}
+                className="inline-flex btn_primary btn_base items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-2.5 rounded-lg text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {saving ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <Loader2
+                      aria-hidden="true"
+                      className="w-4 h-4 animate-spin"
+                    />
                     Saving...
                   </>
                 ) : (
                   <>
-                    <Save className="w-4 h-4" />
+                    <Save
+                      aria-hidden="true"
+                      className="w-4 h-4"
+                    />
                     Save Changes
                   </>
                 )}
@@ -500,7 +594,7 @@ const EditComplaint = () => {
             </div>
           </form>
         </div>
-      </div>
+      </main>
     </>
   );
 };

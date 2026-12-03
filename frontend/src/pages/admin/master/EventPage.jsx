@@ -1,3 +1,4 @@
+
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { Plus, Edit, Trash2, Loader2 } from "lucide-react";
 import { Tooltip, Modal } from "antd";
@@ -121,7 +122,8 @@ const EventPage = () => {
 
     const payload = {
       name: eventName,
-      sort_order: formData.sort_order === "" ? 0 : Number(formData.sort_order),
+      sort_order:
+        formData.sort_order === "" ? 0 : Number(formData.sort_order),
       status: formData.status,
     };
 
@@ -333,7 +335,9 @@ const EventPage = () => {
       {/* Header */}
       <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
         <div>
-          <h2 className="text-lg font-bold text-[#1b2a5e]">Event Management</h2>
+          <h2 className="text-lg font-bold text-[#1b2a5e]">
+            Event Management
+          </h2>
         </div>
       </div>
 
@@ -366,7 +370,7 @@ const EventPage = () => {
               disabled={selectedIds.length === 0}
               className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-white border border-gray-200 rounded px-4 py-2 shadow-sm text-sm font-semibold text-gray-600 hover:bg-red-50 hover:border-red-300 hover:text-red-700 whitespace-nowrap transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Trash2 size={16} />
+              <Trash2 size={16} aria-hidden="true" />
               Delete
               {selectedIds.length > 0 && ` (${selectedIds.length})`}
             </button>
@@ -376,7 +380,7 @@ const EventPage = () => {
               onClick={() => handleOpenModal()}
               className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-[#1b2a5e] text-white rounded px-4 py-2 shadow-sm text-sm font-semibold hover:bg-blue-800 whitespace-nowrap transition-all"
             >
-              <Plus size={16} />
+              <Plus size={16} aria-hidden="true" />
               Add New
             </button>
           </div>
@@ -385,8 +389,17 @@ const EventPage = () => {
         {/* Table */}
         <div className="overflow-hidden relative min-h-[300px]">
           {loading && (
-            <div className="absolute inset-0 flex items-center justify-center bg-white/60 z-10">
-              <Loader2 className="animate-spin text-[#1b2a5e]" size={32} />
+            <div
+              className="absolute inset-0 flex items-center justify-center bg-white/60 z-10"
+              role="status"
+              aria-live="polite"
+            >
+              <Loader2
+                className="animate-spin text-[#1b2a5e]"
+                size={32}
+                aria-hidden="true"
+              />
+              <span className="sr-only">Loading events...</span>
             </div>
           )}
 
@@ -398,70 +411,85 @@ const EventPage = () => {
               </div>
             )}
 
-            {paginatedData.map((item) => (
-              <div
-                key={item.id}
-                className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm space-y-3"
-              >
-                <div className="flex items-center gap-3 border-b border-gray-100 pb-2">
-                  <input
-                    type="checkbox"
-                    className="h-4 w-4 rounded accent-blue-900"
-                    checked={selectedIds.includes(item.id)}
-                    onChange={() => handleSelectOne(item.id)}
-                  />
+            {paginatedData.map((item, index) => {
+              const eventName = item.name || "Unnamed event";
 
-                  <h4 className="font-bold text-gray-800 truncate flex-1">
-                    {item.name || "N/A"}
-                  </h4>
-                </div>
+              return (
+                <div
+                  key={item.id}
+                  className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm space-y-3"
+                >
+                  <div className="flex items-center gap-3 border-b border-gray-100 pb-2">
+                    <input
+                      type="checkbox"
+                      id={`event-mobile-checkbox-${item.id}`}
+                      aria-label={`Select event ${eventName}, row ${startIndex + index + 1}`}
+                      className="h-4 w-4 rounded accent-blue-900"
+                      checked={selectedIds.includes(item.id)}
+                      onChange={() => handleSelectOne(item.id)}
+                    />
 
-                <div className="flex justify-between text-xs">
-                  <span className="text-gray-500 font-medium">Sort Order:</span>
+                    <h4 className="font-bold text-gray-800 truncate flex-1">
+                      <TextHighlighter
+                        text={eventName}
+                        search={debouncedSearch}
+                      />
+                    </h4>
+                  </div>
 
-                  <span className="text-gray-800 font-semibold">
-                    {item.sort_order ?? "N/A"}
-                  </span>
-                </div>
+                  <div className="flex justify-between text-xs">
+                    <span className="text-gray-500 font-medium">
+                      Sort Order:
+                    </span>
 
-                <div className="flex justify-between items-center pt-2 border-t">
-                  <button
-                    type="button"
-                    disabled={statusLoadingId === item.id}
-                    onClick={() => handleStatusToggle(item.id, item.status)}
-                    className={`px-3 py-1 rounded text-xs font-semibold disabled:opacity-50 ${
-                      String(item.status) === "1"
-                        ? "bg-green-100 text-green-800"
-                        : "bg-red-100 text-red-800"
-                    }`}
-                  >
-                    {statusLoadingId === item.id
-                      ? "Updating..."
-                      : String(item.status) === "1"
-                        ? "Active"
-                        : "Inactive"}
-                  </button>
+                    <span className="text-gray-800 font-semibold">
+                      {item.sort_order ?? "N/A"}
+                    </span>
+                  </div>
 
-                  <div className="flex gap-2">
+                  <div className="flex justify-between items-center pt-2 border-t">
                     <button
                       type="button"
-                      onClick={() => handleOpenModal(item)}
-                      className="p-1.5 text-blue-600 hover:bg-blue-50 rounded"
+                      disabled={statusLoadingId === item.id}
+                      onClick={() => handleStatusToggle(item.id, item.status)}
+                      aria-label={`Change status for event ${eventName}`}
+                      aria-pressed={String(item.status) === "1"}
+                      className={`px-3 py-1 rounded text-xs font-semibold disabled:opacity-50 ${
+                        String(item.status) === "1"
+                          ? "bg-green-100 text-green-800"
+                          : "bg-red-100 text-red-800"
+                      }`}
                     >
-                      <Edit size={14} />
+                      {statusLoadingId === item.id
+                        ? "Updating..."
+                        : String(item.status) === "1"
+                          ? "Active"
+                          : "Inactive"}
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteClick(item.id)}
-                      className="p-1.5 text-red-600 hover:bg-red-50 rounded"
-                    >
-                      <Trash2 size={14} />
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenModal(item)}
+                        aria-label={`Edit event ${eventName}`}
+                        className="p-1.5 text-blue-600 hover:bg-blue-50 rounded"
+                      >
+                        <Edit size={14} aria-hidden="true" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteClick(item.id)}
+                        aria-label={`Delete event ${eventName}`}
+                        className="p-1.5 text-red-600 hover:bg-red-50 rounded"
+                      >
+                        <Trash2 size={14} aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Desktop View */}
@@ -473,6 +501,9 @@ const EventPage = () => {
                     <div className="text-center">
                       <input
                         type="checkbox"
+                        id="event-select-all"
+                        aria-label="Select all events on this page"
+                        title="Select all events on this page"
                         className="h-4 w-4 rounded accent-blue-900"
                         onChange={(e) => handleSelectAll(e.target.checked)}
                         checked={isAllSelected}
@@ -489,78 +520,94 @@ const EventPage = () => {
 
                 rows:
                   paginatedData.length > 0
-                    ? paginatedData.map((item) => (
-                        <ListRow
-                          key={item.id}
-                          columns={gridTemplate}
-                          className={`bg-white hover:bg-gray-50 transition-colors border-b border-gray-100 last:border-none py-2 items-center ${
-                            selectedIds.includes(item.id) ? "bg-blue-50/50" : ""
-                          }`}
-                        >
-                          <span className="flex justify-center">
-                            <input
-                              type="checkbox"
-                              className="h-4 w-4 rounded accent-blue-900"
-                              checked={selectedIds.includes(item.id)}
-                              onChange={() => handleSelectOne(item.id)}
-                            />
-                          </span>
+                    ? paginatedData.map((item, index) => {
+                        const eventName = item.name || "Unnamed event";
 
-                          <span className="text-left font-medium text-gray-700 text-[13px]">
-                            {startIndex + item.sr}
-                          </span>
-
-                          <span className="text-left pl-2 truncate text-gray-700 text-[13px]">
-                            <TextHighlighter
-                              text={String(item.name || "")}
-                              search={debouncedSearch}
-                            />
-                          </span>
-
-                          <span className="text-left pl-2 text-gray-700 text-[13px]">
-                            {item.sort_order ?? "N/A"}
-                          </span>
-
-                          <span className="flex justify-center">
-                            <button
-                              type="button"
-                              disabled={statusLoadingId === item.id}
-                              onClick={() =>
-                                handleStatusToggle(item.id, item.status)
-                              }
-                              className={`px-2 py-0.5 rounded text-[11px] font-semibold disabled:opacity-50 ${
-                                String(item.status) === "1"
-                                  ? "bg-green-100 text-green-800"
-                                  : "bg-red-100 text-red-800"
-                              }`}
-                            >
-                              {statusLoadingId === item.id
-                                ? "Updating..."
-                                : String(item.status) === "1"
-                                  ? "Active"
-                                  : "Inactive"}
-                            </button>
-                          </span>
-
-                          <span className="flex justify-center gap-3">
-                            <Tooltip title="Edit">
-                              <Edit
-                                size={16}
-                                className="text-blue-600 hover:text-blue-800 cursor-pointer"
-                                onClick={() => handleOpenModal(item)}
+                        return (
+                          <ListRow
+                            key={item.id}
+                            columns={gridTemplate}
+                            className={`bg-white hover:bg-gray-50 transition-colors border-b border-gray-100 last:border-none py-2 items-center ${
+                              selectedIds.includes(item.id)
+                                ? "bg-blue-50/50"
+                                : ""
+                            }`}
+                          >
+                            <span className="flex justify-center">
+                              <input
+                                type="checkbox"
+                                id={`event-desktop-checkbox-${item.id}`}
+                                aria-label={`Select event ${eventName}, row ${startIndex + index + 1}`}
+                                className="h-4 w-4 rounded accent-blue-900"
+                                checked={selectedIds.includes(item.id)}
+                                onChange={() => handleSelectOne(item.id)}
                               />
-                            </Tooltip>
+                            </span>
 
-                            <Tooltip title="Delete">
-                              <Trash2
-                                size={16}
-                                className="text-red-600 hover:text-red-800 cursor-pointer"
-                                onClick={() => handleDeleteClick(item.id)}
+                            <span className="text-left font-medium text-gray-700 text-[13px]">
+                              {startIndex + index + 1}
+                            </span>
+
+                            <span className="text-left pl-2 truncate text-gray-700 text-[13px]">
+                              <TextHighlighter
+                                text={String(item.name || "")}
+                                search={debouncedSearch}
                               />
-                            </Tooltip>
-                          </span>
-                        </ListRow>
-                      ))
+                            </span>
+
+                            <span className="text-left pl-2 text-gray-700 text-[13px]">
+                              {item.sort_order ?? "N/A"}
+                            </span>
+
+                            <span className="flex justify-center">
+                              <button
+                                type="button"
+                                disabled={statusLoadingId === item.id}
+                                onClick={() =>
+                                  handleStatusToggle(item.id, item.status)
+                                }
+                                aria-label={`Change status for event ${eventName}`}
+                                aria-pressed={String(item.status) === "1"}
+                                className={`px-2 py-0.5 rounded text-[11px] font-semibold disabled:opacity-50 ${
+                                  String(item.status) === "1"
+                                    ? "bg-green-100 text-green-800"
+                                    : "bg-red-100 text-red-800"
+                                }`}
+                              >
+                                {statusLoadingId === item.id
+                                  ? "Updating..."
+                                  : String(item.status) === "1"
+                                    ? "Active"
+                                    : "Inactive"}
+                              </button>
+                            </span>
+
+                            <span className="flex justify-center gap-3">
+                              <Tooltip title="Edit">
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenModal(item)}
+                                  aria-label={`Edit event ${eventName}`}
+                                  className="text-blue-600 hover:text-blue-800 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600"
+                                >
+                                  <Edit size={16} aria-hidden="true" />
+                                </button>
+                              </Tooltip>
+
+                              <Tooltip title="Delete">
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteClick(item.id)}
+                                  aria-label={`Delete event ${eventName}`}
+                                  className="text-red-600 hover:text-red-800 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-600"
+                                >
+                                  <Trash2 size={16} aria-hidden="true" />
+                                </button>
+                              </Tooltip>
+                            </span>
+                          </ListRow>
+                        );
+                      })
                     : !loading && (
                         <div className="py-10 text-center text-gray-400 italic w-full">
                           No records found
@@ -590,13 +637,19 @@ const EventPage = () => {
         maskClosable={!formLoading}
       >
         <form onSubmit={handleSubmit} className="space-y-4 pt-4">
+          {/* Event Name */}
           <div>
-            <label className="block text-sm font-medium mb-1">
+            <label
+              htmlFor="event-name"
+              className="block text-sm font-medium mb-1"
+            >
               Event Name <span className="text-red-500">*</span>
             </label>
 
             <input
+              id="event-name"
               type="text"
+              name="name"
               value={formData.name}
               onChange={(e) =>
                 setFormData((prev) => ({
@@ -611,11 +664,19 @@ const EventPage = () => {
             />
           </div>
 
+          {/* Sort Order */}
           <div>
-            <label className="block text-sm font-medium mb-1">Sort Order</label>
+            <label
+              htmlFor="event-sort-order"
+              className="block text-sm font-medium mb-1"
+            >
+              Sort Order
+            </label>
 
             <input
+              id="event-sort-order"
               type="number"
+              name="sort_order"
               min="0"
               value={formData.sort_order}
               onChange={(e) =>
@@ -629,12 +690,18 @@ const EventPage = () => {
             />
           </div>
 
+          {/* Status */}
           <div>
-            <label className="block text-sm font-medium mb-1">
+            <label
+              htmlFor="event-status"
+              className="block text-sm font-medium mb-1"
+            >
               Status <span className="text-red-500">*</span>
             </label>
 
             <select
+              id="event-status"
+              name="status"
               value={formData.status}
               onChange={(e) =>
                 setFormData((prev) => ({
@@ -650,6 +717,7 @@ const EventPage = () => {
             </select>
           </div>
 
+          {/* Actions */}
           <div className="flex justify-end space-x-2 pt-2">
             <button
               type="button"
@@ -665,9 +733,19 @@ const EventPage = () => {
               disabled={formLoading}
               className="flex items-center gap-2 px-4 py-2 bg-[#1b2a5e] text-white rounded text-sm hover:bg-blue-800 disabled:opacity-60"
             >
-              {formLoading && <Loader2 size={15} className="animate-spin" />}
+              {formLoading && (
+                <Loader2
+                  size={15}
+                  className="animate-spin"
+                  aria-hidden="true"
+                />
+              )}
 
-              {formLoading ? "Saving..." : editId !== null ? "Update" : "Save"}
+              {formLoading
+                ? "Saving..."
+                : editId !== null
+                  ? "Update"
+                  : "Save"}
             </button>
           </div>
         </form>

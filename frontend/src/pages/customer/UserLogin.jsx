@@ -5,7 +5,6 @@ import { useAuth } from "../../context/AuthContext";
 import { authService } from "../../services/authService";
 
 import { AlertTriangle, Lock } from "lucide-react";
-
 import { notify } from "../../utils/notify";
 
 const UserLogin = () => {
@@ -25,7 +24,7 @@ const UserLogin = () => {
   const [isBlocked, setIsBlocked] = useState(false);
   const [errors, setErrors] = useState({});
 
-  // Local date in YYYY-MM-DD format (avoids UTC date mismatch)
+  // Local date in YYYY-MM-DD format
   const getLocalDate = () => {
     const today = new Date();
     const year = today.getFullYear();
@@ -243,7 +242,7 @@ const UserLogin = () => {
   };
 
   const inputClass =
-    "w-full h-11 sm:h-12 px-3 sm:px-4 bg-[#eaf1fc] border border-gray-200 rounded-lg text-sm sm:text-base text-gray-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition disabled:opacity-60 disabled:cursor-not-allowed";
+    "w-full h-11 sm:h-12 px-3 sm:px-4 bg-[#eaf1fc] border border-gray-200 rounded-lg text-sm sm:text-base text-gray-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 transition disabled:opacity-60 disabled:cursor-not-allowed";
 
   return (
     <>
@@ -256,9 +255,7 @@ const UserLogin = () => {
         />
 
         <meta name="robots" content="noindex, nofollow" />
-
         <meta name="googlebot" content="noindex, nofollow" />
-
         <meta name="author" content="GIC Re" />
 
         <meta
@@ -274,14 +271,21 @@ const UserLogin = () => {
         <meta property="og:type" content="website" />
       </Helmet>
 
-      <div className="min-h-screen flex items-center justify-center bg-[#f4f6f9] p-3 sm:p-4 md:p-6 lg:p-8">
+      {/* MAIN LANDMARK */}
+      <main
+        id="main-content"
+        className="min-h-screen flex items-center justify-center bg-[#f4f6f9] p-3 sm:p-4 md:p-6 lg:p-8"
+      >
         <div className="w-full max-w-6xl bg-white rounded-2xl shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-2 min-h-[auto] lg:min-h-[600px]">
           {/* LEFT PANEL */}
-          <div className="hidden sm:flex bg-[#EEEEEE] flex-col items-center justify-between px-6 sm:px-8 md:px-10 lg:px-8 xl:px-12 py-8 sm:py-10 md:py-12 text-center border-b lg:border-b-0 lg:border-r border-gray-200">
+          <section
+            aria-label="Portal information"
+            className="hidden sm:flex bg-[#EEEEEE] flex-col items-center justify-between px-6 sm:px-8 md:px-10 lg:px-8 xl:px-12 py-8 sm:py-10 md:py-12 text-center border-b lg:border-b-0 lg:border-r border-gray-200"
+          >
             <div className="flex flex-col items-center justify-center w-full flex-1">
               <img
                 src="/images/logo.png"
-                alt="Portal Logo"
+                alt="GIC Re Whistle-Blower Portal logo"
                 className="w-auto h-14 sm:h-16 md:h-20 lg:h-24 object-contain mb-6 sm:mb-8"
               />
 
@@ -293,7 +297,10 @@ const UserLogin = () => {
                 Whistle-Blower Portal
               </h2>
 
-              <div className="flex items-center gap-2 mt-5 sm:mt-6 mb-5">
+              <div
+                aria-hidden="true"
+                className="flex items-center gap-2 mt-5 sm:mt-6 mb-5"
+              >
                 <div className="w-12 h-1 bg-[#162f6a] rounded-full" />
                 <div className="w-6 h-1 bg-yellow-400 rounded-full" />
               </div>
@@ -305,7 +312,7 @@ const UserLogin = () => {
               </p>
             </div>
 
-            <div className="text-center mt-8 sm:mt-10 md:mt-12">
+            <footer className="text-center mt-8 sm:mt-10 md:mt-12">
               <p className="text-sm sm:text-base font-semibold text-gray-700">
                 GIC Re - Whistle-Blower Portal
               </p>
@@ -313,14 +320,17 @@ const UserLogin = () => {
               <p className="text-xs sm:text-sm text-gray-500 mt-2">
                 © {new Date().getFullYear()} GIC Re. All Rights Reserved.
               </p>
-            </div>
-          </div>
+            </footer>
+          </section>
 
           {/* RIGHT PANEL */}
-          <div className="flex items-center justify-center px-4 sm:px-6 md:px-10 lg:px-12 xl:px-16 py-8 sm:py-10 md:py-12 bg-white">
+          <section
+            aria-label="User sign in"
+            className="flex items-center justify-center px-4 sm:px-6 md:px-10 lg:px-12 xl:px-16 py-8 sm:py-10 md:py-12 bg-white"
+          >
             <div className="w-full max-w-md">
               {/* HEADER */}
-              <div className="mb-6 sm:mb-8 md:mb-9">
+              <header className="mb-6 sm:mb-8 md:mb-9">
                 <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900">
                   Sign In
                 </h2>
@@ -328,12 +338,20 @@ const UserLogin = () => {
                 <p className="text-xs sm:text-sm text-gray-500 mt-1.5 sm:mt-2">
                   Please enter your credentials
                 </p>
-              </div>
+              </header>
 
               {/* ATTEMPTS LEFT */}
               {attemptsLeft !== null && attemptsLeft > 0 && (
-                <div className="bg-amber-50 border-l-4 border-amber-500 text-amber-900 p-3.5 rounded-r-lg mb-4 sm:mb-5 text-xs sm:text-sm flex items-start gap-3">
-                  <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                <div
+                  role="alert"
+                  aria-live="assertive"
+                  className="bg-amber-50 border-l-4 border-amber-500 text-amber-900 p-3.5 rounded-r-lg mb-4 sm:mb-5 text-xs sm:text-sm flex items-start gap-3"
+                >
+                  <AlertTriangle
+                    aria-hidden="true"
+                    focusable="false"
+                    className="w-5 h-5 text-amber-600 shrink-0 mt-0.5"
+                  />
 
                   <p className="leading-relaxed">
                     <span className="font-semibold">Security Warning:</span>{" "}
@@ -347,8 +365,16 @@ const UserLogin = () => {
 
               {/* IP BLOCKED */}
               {isBlocked && (
-                <div className="bg-red-50 border-l-4 border-red-500 text-red-900 p-3.5 rounded-r-lg mb-4 sm:mb-5 text-xs sm:text-sm flex items-start gap-3">
-                  <Lock className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+                <div
+                  role="alert"
+                  aria-live="assertive"
+                  className="bg-red-50 border-l-4 border-red-500 text-red-900 p-3.5 rounded-r-lg mb-4 sm:mb-5 text-xs sm:text-sm flex items-start gap-3"
+                >
+                  <Lock
+                    aria-hidden="true"
+                    focusable="false"
+                    className="w-5 h-5 text-red-600 shrink-0 mt-0.5"
+                  />
 
                   <p className="leading-relaxed">
                     <span className="font-semibold">
@@ -360,20 +386,32 @@ const UserLogin = () => {
               )}
 
               {/* LOGIN FORM */}
-              <form onSubmit={handleSubmit}>
+              <form
+                onSubmit={handleSubmit}
+                aria-label="User login form"
+                noValidate
+              >
                 {/* ID TYPE */}
                 <div className="mb-4 sm:mb-5">
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
-                    Identity Type <span className="text-red-500">*</span>
+                  <label
+                    htmlFor="id_type"
+                    className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2"
+                  >
+                    Identity Type{" "}
+                    <span className="text-red-500" aria-hidden="true">
+                      *
+                    </span>
                   </label>
 
                   <select
+                    id="id_type"
                     name="id_type"
                     value={formData.id_type}
                     onChange={handleIdTypeChange}
                     disabled={isBlocked || loading}
                     className={inputClass}
                     required
+                    aria-required="true"
                   >
                     <option value="PAN Number">PAN Number</option>
                     <option value="Passport Number">Passport Number</option>
@@ -385,11 +423,18 @@ const UserLogin = () => {
 
                 {/* ID NUMBER */}
                 <div className="mb-4 sm:mb-5">
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
-                    Identity Number <span className="text-red-500">*</span>
+                  <label
+                    htmlFor="id_number"
+                    className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2"
+                  >
+                    Identity Number{" "}
+                    <span className="text-red-500" aria-hidden="true">
+                      *
+                    </span>
                   </label>
 
                   <input
+                    id="id_number"
                     type="text"
                     name="id_number"
                     value={formData.id_number}
@@ -411,10 +456,19 @@ const UserLogin = () => {
                         : ""
                     }`}
                     required
+                    aria-required="true"
+                    aria-invalid={!!errors.id_number}
+                    aria-describedby={
+                      errors.id_number ? "id_number_error" : undefined
+                    }
                   />
 
                   {errors.id_number && (
-                    <p className="mt-1.5 text-xs text-red-600">
+                    <p
+                      id="id_number_error"
+                      role="alert"
+                      className="mt-1.5 text-xs text-red-600"
+                    >
                       {errors.id_number}
                     </p>
                   )}
@@ -422,11 +476,18 @@ const UserLogin = () => {
 
                 {/* DATE OF BIRTH */}
                 <div className="mb-4 sm:mb-5">
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
-                    Date of Birth <span className="text-red-500">*</span>
+                  <label
+                    htmlFor="dob"
+                    className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2"
+                  >
+                    Date of Birth{" "}
+                    <span className="text-red-500" aria-hidden="true">
+                      *
+                    </span>
                   </label>
 
                   <input
+                    id="dob"
                     type="date"
                     name="dob"
                     value={formData.dob}
@@ -447,10 +508,19 @@ const UserLogin = () => {
                         : ""
                     }`}
                     required
+                    aria-required="true"
+                    aria-invalid={!!errors.dob}
+                    aria-describedby={errors.dob ? "dob_error" : undefined}
                   />
 
                   {errors.dob && (
-                    <p className="mt-1.5 text-xs text-red-600">{errors.dob}</p>
+                    <p
+                      id="dob_error"
+                      role="alert"
+                      className="mt-1.5 text-xs text-red-600"
+                    >
+                      {errors.dob}
+                    </p>
                   )}
                 </div>
 
@@ -458,16 +528,24 @@ const UserLogin = () => {
                 <button
                   type="submit"
                   disabled={loading || isBlocked}
-                  className="w-full h-11 sm:h-12 bg-[#0754a0] hover:bg-[#003b78] text-white text-sm sm:text-base font-semibold rounded-lg shadow-md hover:shadow-lg transition duration-300 disabled:bg-blue-300 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  aria-busy={loading}
+                  className="w-full h-11 sm:h-12 bg-[#0754a0] hover:bg-[#003b78] text-white text-sm sm:text-base font-semibold rounded-lg shadow-md hover:shadow-lg transition duration-300 disabled:bg-blue-300 disabled:cursor-not-allowed flex items-center justify-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                 >
                   {loading ? (
                     <>
-                      <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      <span
+                        aria-hidden="true"
+                        className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"
+                      />
                       <span>Signing In...</span>
                     </>
                   ) : isBlocked ? (
                     <>
-                      <Lock className="w-4 h-4" />
+                      <Lock
+                        aria-hidden="true"
+                        focusable="false"
+                        className="w-4 h-4"
+                      />
                       <span>IP Temporarily Blocked</span>
                     </>
                   ) : (
@@ -481,15 +559,15 @@ const UserLogin = () => {
                 Don't have an account?
                 <Link
                   to="/register"
-                  className="ml-1 text-blue-700 font-semibold hover:text-blue-900 hover:underline"
+                  className="ml-1 text-blue-700 font-semibold hover:text-blue-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 rounded-sm"
                 >
                   Register Here
                 </Link>
               </div>
             </div>
-          </div>
+          </section>
         </div>
-      </div>
+      </main>
     </>
   );
 };

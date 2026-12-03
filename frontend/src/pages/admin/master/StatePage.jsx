@@ -1,4 +1,11 @@
-import { useState, useMemo, useEffect, useCallback } from "react";
+
+import {
+  useState,
+  useMemo,
+  useEffect,
+  useCallback,
+  useRef,
+} from "react";
 import { Plus, Edit, Trash2, Loader2 } from "lucide-react";
 import { Tooltip, Modal } from "antd";
 import { ExclamationCircleOutlined } from "@ant-design/icons";
@@ -40,6 +47,8 @@ const StatePage = () => {
   const [showModal, setShowModal] = useState(false);
   const [editId, setEditId] = useState(null);
   const [formData, setFormData] = useState(initialFormData);
+
+  const selectAllRef = useRef(null);
 
   // Debounced search
   useEffect(() => {
@@ -96,7 +105,7 @@ const StatePage = () => {
       const matchedCountry = countries.find(
         (country) =>
           String(country.id) === String(row.country_id) ||
-          country.name === row.country_name,
+          country.name === row.country_name
       );
 
       setFormData({
@@ -192,7 +201,6 @@ const StatePage = () => {
           await fetchData();
         } catch (error) {
           notify.error(error.response?.data?.message || "Delete failed");
-
           throw error;
         }
       },
@@ -223,7 +231,7 @@ const StatePage = () => {
           await masterService.deleteStates(idsToDelete);
 
           setSelectedIds((prev) =>
-            prev.filter((id) => !idsToDelete.includes(id)),
+            prev.filter((id) => !idsToDelete.includes(id))
           );
 
           notify.success("Records deleted successfully!");
@@ -231,7 +239,6 @@ const StatePage = () => {
           await fetchData();
         } catch (error) {
           notify.error(error.response?.data?.message || "Delete failed");
-
           throw error;
         }
       },
@@ -251,8 +258,8 @@ const StatePage = () => {
 
       setApiData((prev) =>
         prev.map((item) =>
-          item.id === id ? { ...item, status: newStatus } : item,
-        ),
+          item.id === id ? { ...item, status: newStatus } : item
+        )
       );
 
       notify.success("Status updated!");
@@ -273,14 +280,14 @@ const StatePage = () => {
       result = result.filter((item) =>
         `${item.state_name || item.name || ""} ${item.country_name || ""}`
           .toLowerCase()
-          .includes(term),
+          .includes(term)
       );
     }
 
     if (selectedFilter) {
       result = result.filter(
         (item) =>
-          String(item.status) === (selectedFilter === "Active" ? "1" : "0"),
+          String(item.status) === (selectedFilter === "Active" ? "1" : "0")
       );
     }
 
@@ -335,7 +342,7 @@ const StatePage = () => {
     setSelectedIds((prev) =>
       prev.includes(id)
         ? prev.filter((itemId) => itemId !== id)
-        : [...prev, id],
+        : [...prev, id]
     );
   };
 
@@ -343,6 +350,17 @@ const StatePage = () => {
   const isAllSelected =
     paginatedData.length > 0 &&
     paginatedData.every((item) => selectedIds.includes(item.id));
+
+  const isSomeSelected =
+    paginatedData.some((item) => selectedIds.includes(item.id)) &&
+    !isAllSelected;
+
+  // Set indeterminate state
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = isSomeSelected;
+    }
+  }, [isSomeSelected]);
 
   const handleSelectAll = (checked) => {
     const currentPageIds = paginatedData.map((item) => item.id);
@@ -362,9 +380,9 @@ const StatePage = () => {
     <div className="bg-white app_card rounded-lg border border-gray-200 shadow-sm overflow-hidden flex flex-col">
       {/* Header */}
       <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
-        <div>
-          <h2 className="text-lg font-bold text-[#1b2a5e]">State Management</h2>
-        </div>
+        <h2 className="text-lg font-bold text-[#1b2a5e]">
+          State Management
+        </h2>
       </div>
 
       <div className="p-4 md:p-5 flex flex-col gap-4">
@@ -391,21 +409,23 @@ const StatePage = () => {
 
           <div className="flex items-center gap-2 shrink-0 w-full md:w-auto">
             <button
+              type="button"
               onClick={handleBulkDelete}
               disabled={selectedIds.length === 0 || loading}
-              className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-white border border-gray-200 rounded px-4 py-2 shadow-sm text-sm font-semibold text-gray-600 hover:bg-red-50 hover:border-red-300 hover:text-red-700 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap transition-all"
+              className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-white border border-gray-200 rounded px-4 py-2 shadow-sm text-sm font-semibold text-gray-700 hover:bg-red-50 hover:border-red-300 hover:text-red-800 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
             >
-              <Trash2 size={16} />
+              <Trash2 size={16} aria-hidden="true" />
               Delete
               {selectedIds.length > 0 && ` (${selectedIds.length})`}
             </button>
 
             <button
+              type="button"
               onClick={() => handleOpenModal()}
               disabled={formLoading}
-              className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-[#1b2a5e] text-white rounded px-4 py-2 shadow-sm text-sm font-semibold hover:bg-blue-800 disabled:opacity-50 whitespace-nowrap transition-all"
+              className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-[#1b2a5e] text-white rounded px-4 py-2 shadow-sm text-sm font-semibold hover:bg-blue-800 disabled:opacity-50 whitespace-nowrap transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-800 focus-visible:ring-offset-2"
             >
-              <Plus size={16} />
+              <Plus size={16} aria-hidden="true" />
               Add New
             </button>
           </div>
@@ -414,88 +434,115 @@ const StatePage = () => {
         {/* Table */}
         <div className="overflow-hidden relative min-h-[300px]">
           {loading && (
-            <div className="absolute inset-0 flex items-center justify-center bg-white/60 z-10">
-              <Loader2 className="animate-spin text-[#1b2a5e]" size={32} />
+            <div
+              className="absolute inset-0 flex items-center justify-center bg-white/60 z-10"
+              role="status"
+              aria-live="polite"
+              aria-label="Loading states"
+            >
+              <Loader2
+                className="animate-spin text-[#1b2a5e]"
+                size={32}
+                aria-hidden="true"
+              />
             </div>
           )}
 
           {/* Mobile View */}
           <div className="block lg:hidden space-y-4 p-1">
             {paginatedData.length === 0 && !loading && (
-              <div className="p-10 text-center text-gray-500 font-medium bg-white rounded-xl border border-dashed border-gray-300">
+              <div className="p-10 text-center text-gray-600 font-medium bg-white rounded-xl border border-dashed border-gray-300">
                 No records found
               </div>
             )}
 
-            {paginatedData.map((item) => (
-              <div
-                key={item.id}
-                className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm space-y-3"
-              >
-                <div className="flex items-center gap-3 border-b border-gray-100 pb-2">
-                  <input
-                    type="checkbox"
-                    className="h-4 w-4 rounded accent-blue-900"
-                    checked={selectedIds.includes(item.id)}
-                    onChange={() => handleSelectRow(item.id)}
-                  />
+            {paginatedData.map((item) => {
+              const stateName = item.state_name || item.name || "Unnamed state";
 
-                  <h4 className="font-bold text-gray-800 truncate flex-1">
-                    {item.sr}. {item.state_name || item.name}
-                  </h4>
-                </div>
+              return (
+                <div
+                  key={item.id}
+                  className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm space-y-3"
+                >
+                  <div className="flex items-center gap-3 border-b border-gray-100 pb-2">
+                    <input
+                      type="checkbox"
+                      id={`mobile-state-select-${item.id}`}
+                      aria-label={`Select state ${stateName}`}
+                      className="h-4 w-4 shrink-0 rounded accent-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+                      checked={selectedIds.includes(item.id)}
+                      onChange={() => handleSelectRow(item.id)}
+                    />
 
-                <div className="flex justify-between text-xs">
-                  <span className="text-gray-500 font-medium">Country:</span>
-                  <span className="text-gray-800 font-semibold">
-                    {item.country_name || "N/A"}
-                  </span>
-                </div>
+                    <h3 className="font-bold text-gray-800 truncate flex-1">
+                      {item.sr}. {stateName}
+                    </h3>
+                  </div>
 
-                <div className="flex justify-between text-xs">
-                  <span className="text-gray-500 font-medium">Sort Order:</span>
-                  <span className="text-gray-800 font-semibold">
-                    {item.sort_order}
-                  </span>
-                </div>
+                  <div className="flex justify-between text-xs gap-3">
+                    <span className="text-gray-600 font-medium">
+                      Country:
+                    </span>
+                    <span className="text-gray-800 font-semibold text-right">
+                      {item.country_name || "N/A"}
+                    </span>
+                  </div>
 
-                <div className="flex justify-between items-center pt-2 border-t">
-                  <button
-                    onClick={() => handleStatusToggle(item.id, item.status)}
-                    disabled={statusLoadingId !== null}
-                    className={`px-3 py-1 rounded text-xs font-semibold disabled:opacity-50 ${
-                      String(item.status) === "1"
-                        ? "bg-green-100 text-green-800"
-                        : "bg-red-100 text-red-800"
-                    }`}
-                  >
-                    {statusLoadingId === item.id
-                      ? "Updating..."
-                      : String(item.status) === "1"
-                        ? "Active"
-                        : "Inactive"}
-                  </button>
+                  <div className="flex justify-between text-xs">
+                    <span className="text-gray-600 font-medium">
+                      Sort Order:
+                    </span>
+                    <span className="text-gray-800 font-semibold">
+                      {item.sort_order}
+                    </span>
+                  </div>
 
-                  <div className="flex gap-2">
+                  <div className="flex justify-between items-center pt-2 border-t">
                     <button
-                      onClick={() => handleOpenModal(item)}
-                      className="p-1.5 text-blue-600 hover:bg-blue-50 rounded"
-                      title="Edit"
+                      type="button"
+                      onClick={() => handleStatusToggle(item.id, item.status)}
+                      disabled={statusLoadingId !== null}
+                      aria-label={`Change ${stateName} status. Current status: ${
+                        String(item.status) === "1" ? "Active" : "Inactive"
+                      }`}
+                      className={`px-3 py-1 rounded text-xs font-semibold disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 ${
+                        String(item.status) === "1"
+                          ? "bg-green-100 text-green-900"
+                          : "bg-red-100 text-red-900"
+                      }`}
                     >
-                      <Edit size={14} />
+                      {statusLoadingId === item.id
+                        ? "Updating..."
+                        : String(item.status) === "1"
+                          ? "Active"
+                          : "Inactive"}
                     </button>
 
-                    <button
-                      onClick={() => handleDeleteClick(item.id)}
-                      className="p-1.5 text-red-600 hover:bg-red-50 rounded"
-                      title="Delete"
-                    >
-                      <Trash2 size={14} />
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenModal(item)}
+                        className="inline-flex items-center justify-center min-h-9 min-w-9 p-1.5 text-blue-800 hover:bg-blue-50 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
+                        aria-label={`Edit state ${stateName}`}
+                        title="Edit"
+                      >
+                        <Edit size={14} aria-hidden="true" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteClick(item.id)}
+                        className="inline-flex items-center justify-center min-h-9 min-w-9 p-1.5 text-red-700 hover:bg-red-50 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700"
+                        aria-label={`Delete state ${stateName}`}
+                        title="Delete"
+                      >
+                        <Trash2 size={14} aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Desktop View */}
@@ -506,10 +553,14 @@ const StatePage = () => {
                   <ListHeader className="bg-[#d2dfff] text-[#1b2a5e] rounded-none border-none py-2 uppercase text-[12px] font-bold">
                     <div className="text-center">
                       <input
+                        ref={selectAllRef}
                         type="checkbox"
-                        className="h-4 w-4 rounded accent-blue-900"
+                        id="desktop-select-all-states"
+                        aria-label="Select all states on this page"
+                        className="h-4 w-4 rounded accent-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
                         onChange={(e) => handleSelectAll(e.target.checked)}
                         checked={isAllSelected}
+                        disabled={paginatedData.length === 0}
                       />
                     </div>
 
@@ -524,86 +575,107 @@ const StatePage = () => {
 
                 rows:
                   paginatedData.length > 0
-                    ? paginatedData.map((item) => (
-                        <ListRow
-                          key={item.id}
-                          columns={gridTemplate}
-                          className={`bg-white hover:bg-gray-50 transition-colors border-b border-gray-100 last:border-none py-2 items-center ${
-                            selectedIds.includes(item.id) ? "bg-blue-50/50" : ""
-                          }`}
-                        >
-                          <span className="flex justify-center">
-                            <input
-                              type="checkbox"
-                              className="h-4 w-4 rounded accent-blue-900"
-                              checked={selectedIds.includes(item.id)}
-                              onChange={() => handleSelectRow(item.id)}
-                            />
-                          </span>
+                    ? paginatedData.map((item) => {
+                        const stateName =
+                          item.state_name || item.name || "Unnamed state";
 
-                          <span className="text-left font-medium text-gray-700 text-[13px]">
-                            {item.sr}
-                          </span>
-
-                          <span className="text-left pl-2 truncate text-gray-700 text-[13px]">
-                            <TextHighlighter
-                              text={item.country_name || "N/A"}
-                              search={debouncedSearch}
-                            />
-                          </span>
-
-                          <span className="text-left pl-2 truncate text-gray-700 text-[13px]">
-                            <TextHighlighter
-                              text={item.state_name || item.name || ""}
-                              search={debouncedSearch}
-                            />
-                          </span>
-
-                          <span className="text-left pl-2 text-gray-700 text-[13px]">
-                            {item.sort_order}
-                          </span>
-
-                          <span className="flex justify-center">
-                            <button
-                              onClick={() =>
-                                handleStatusToggle(item.id, item.status)
-                              }
-                              disabled={statusLoadingId !== null}
-                              className={`px-2 py-0.5 rounded text-[11px] font-semibold disabled:opacity-50 ${
-                                String(item.status) === "1"
-                                  ? "bg-green-100 text-green-800"
-                                  : "bg-red-100 text-red-800"
-                              }`}
-                            >
-                              {statusLoadingId === item.id
-                                ? "Updating..."
-                                : String(item.status) === "1"
-                                  ? "Active"
-                                  : "Inactive"}
-                            </button>
-                          </span>
-
-                          <span className="flex justify-center gap-3">
-                            <Tooltip title="Edit">
-                              <Edit
-                                size={16}
-                                className="text-blue-600 hover:text-blue-800 cursor-pointer"
-                                onClick={() => handleOpenModal(item)}
+                        return (
+                          <ListRow
+                            key={item.id}
+                            columns={gridTemplate}
+                            className={`bg-white hover:bg-gray-50 transition-colors border-b border-gray-100 last:border-none py-2 items-center ${
+                              selectedIds.includes(item.id)
+                                ? "bg-blue-50/50"
+                                : ""
+                            }`}
+                          >
+                            <span className="flex justify-center">
+                              <input
+                                type="checkbox"
+                                id={`desktop-state-select-${item.id}`}
+                                aria-label={`Select state ${stateName}`}
+                                className="h-4 w-4 rounded accent-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+                                checked={selectedIds.includes(item.id)}
+                                onChange={() => handleSelectRow(item.id)}
                               />
-                            </Tooltip>
+                            </span>
 
-                            <Tooltip title="Delete">
-                              <Trash2
-                                size={16}
-                                className="text-red-600 hover:text-red-800 cursor-pointer"
-                                onClick={() => handleDeleteClick(item.id)}
+                            <span className="text-left font-medium text-gray-700 text-[13px]">
+                              {item.sr}
+                            </span>
+
+                            <span className="text-left pl-2 truncate text-gray-700 text-[13px]">
+                              <TextHighlighter
+                                text={item.country_name || "N/A"}
+                                search={debouncedSearch}
                               />
-                            </Tooltip>
-                          </span>
-                        </ListRow>
-                      ))
+                            </span>
+
+                            <span className="text-left pl-2 truncate text-gray-700 text-[13px]">
+                              <TextHighlighter
+                                text={stateName}
+                                search={debouncedSearch}
+                              />
+                            </span>
+
+                            <span className="text-left pl-2 text-gray-700 text-[13px]">
+                              {item.sort_order}
+                            </span>
+
+                            <span className="flex justify-center">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleStatusToggle(item.id, item.status)
+                                }
+                                disabled={statusLoadingId !== null}
+                                aria-label={`Change ${stateName} status. Current status: ${
+                                  String(item.status) === "1"
+                                    ? "Active"
+                                    : "Inactive"
+                                }`}
+                                className={`px-2 py-0.5 rounded text-[11px] font-semibold disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 ${
+                                  String(item.status) === "1"
+                                    ? "bg-green-100 text-green-900"
+                                    : "bg-red-100 text-red-900"
+                                }`}
+                              >
+                                {statusLoadingId === item.id
+                                  ? "Updating..."
+                                  : String(item.status) === "1"
+                                    ? "Active"
+                                    : "Inactive"}
+                              </button>
+                            </span>
+
+                            <span className="flex justify-center gap-3">
+                              <Tooltip title="Edit">
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenModal(item)}
+                                  aria-label={`Edit state ${stateName}`}
+                                  className="inline-flex items-center justify-center min-h-8 min-w-8 rounded text-blue-800 hover:text-blue-950 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
+                                >
+                                  <Edit size={16} aria-hidden="true" />
+                                </button>
+                              </Tooltip>
+
+                              <Tooltip title="Delete">
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteClick(item.id)}
+                                  aria-label={`Delete state ${stateName}`}
+                                  className="inline-flex items-center justify-center min-h-8 min-w-8 rounded text-red-700 hover:text-red-900 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700"
+                                >
+                                  <Trash2 size={16} aria-hidden="true" />
+                                </button>
+                              </Tooltip>
+                            </span>
+                          </ListRow>
+                        );
+                      })
                     : !loading && (
-                        <div className="py-10 text-center text-gray-400 italic w-full">
+                        <div className="py-10 text-center text-gray-600 italic w-full">
                           No records found
                         </div>
                       ),
@@ -631,13 +703,22 @@ const StatePage = () => {
         closable={!formLoading}
         maskClosable={!formLoading}
       >
-        <form onSubmit={handleSubmit} className="space-y-4 pt-4">
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-4 pt-4"
+          aria-label={editId ? "Edit state form" : "Add state form"}
+        >
           <div>
-            <label className="block text-sm font-medium mb-1">
-              Country <span className="text-red-500">*</span>
+            <label
+              htmlFor="state-country"
+              className="block text-sm font-medium mb-1 text-gray-800"
+            >
+              Country <span className="text-red-700">*</span>
             </label>
 
             <select
+              id="state-country"
+              name="country_id"
               value={formData.country_id}
               onChange={(e) =>
                 setFormData((prev) => ({
@@ -647,7 +728,7 @@ const StatePage = () => {
               }
               required
               disabled={formLoading || countries.length === 0}
-              className="w-full border p-2 rounded bg-white"
+              className="w-full border border-gray-300 p-2 rounded bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-800 focus:border-blue-800"
             >
               <option value="">Select Country</option>
 
@@ -659,18 +740,23 @@ const StatePage = () => {
             </select>
 
             {countries.length === 0 && (
-              <p className="text-xs text-red-500 mt-1">
+              <p className="text-xs text-red-700 mt-1" role="status">
                 No countries available. Please add a country first.
               </p>
             )}
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">
-              State Name <span className="text-red-500">*</span>
+            <label
+              htmlFor="state-name"
+              className="block text-sm font-medium mb-1 text-gray-800"
+            >
+              State Name <span className="text-red-700">*</span>
             </label>
 
             <input
+              id="state-name"
+              name="state_name"
               type="text"
               value={formData.state_name}
               onChange={(e) =>
@@ -683,14 +769,21 @@ const StatePage = () => {
               maxLength={100}
               placeholder="Enter state name"
               disabled={formLoading}
-              className="w-full border p-2 rounded"
+              className="w-full border border-gray-300 p-2 rounded text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-800 focus:border-blue-800"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">Sort Order</label>
+            <label
+              htmlFor="state-sort-order"
+              className="block text-sm font-medium mb-1 text-gray-800"
+            >
+              Sort Order
+            </label>
 
             <input
+              id="state-sort-order"
+              name="sort_order"
               type="number"
               min="0"
               value={formData.sort_order}
@@ -701,16 +794,21 @@ const StatePage = () => {
                 }))
               }
               disabled={formLoading}
-              className="w-full border p-2 rounded"
+              className="w-full border border-gray-300 p-2 rounded text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-800 focus:border-blue-800"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">
-              Status <span className="text-red-500">*</span>
+            <label
+              htmlFor="state-status"
+              className="block text-sm font-medium mb-1 text-gray-800"
+            >
+              Status <span className="text-red-700">*</span>
             </label>
 
             <select
+              id="state-status"
+              name="status"
               value={formData.status}
               onChange={(e) =>
                 setFormData((prev) => ({
@@ -719,19 +817,19 @@ const StatePage = () => {
                 }))
               }
               disabled={formLoading}
-              className="w-full border p-2 rounded bg-white"
+              className="w-full border border-gray-300 p-2 rounded bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-800 focus:border-blue-800"
             >
               <option value="1">Active</option>
               <option value="0">Inactive</option>
             </select>
           </div>
 
-          <div className="flex justify-end space-x-2 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={handleCloseModal}
               disabled={formLoading}
-              className="px-4 py-2 border rounded text-sm disabled:opacity-50"
+              className="px-4 py-2 border border-gray-300 rounded text-sm text-gray-800 hover:bg-gray-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
             >
               Cancel
             </button>
@@ -739,9 +837,11 @@ const StatePage = () => {
             <button
               type="submit"
               disabled={formLoading || countries.length === 0}
-              className="px-4 py-2 bg-[#1b2a5e] text-white rounded text-sm flex items-center gap-2 disabled:opacity-60"
+              className="px-4 py-2 bg-[#1b2a5e] text-white rounded text-sm flex items-center justify-center gap-2 disabled:opacity-60 hover:bg-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-800 focus-visible:ring-offset-2"
             >
-              {formLoading && <Loader2 size={15} className="animate-spin" />}
+              {formLoading && (
+                <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+              )}
 
               {formLoading ? "Saving..." : "Save"}
             </button>

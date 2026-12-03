@@ -1,3 +1,4 @@
+
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { Plus, Edit, Trash2, Loader2 } from "lucide-react";
 import { Tooltip, Modal } from "antd";
@@ -192,7 +193,6 @@ const DistrictPage = () => {
           await fetchData();
         } catch (error) {
           notify.error(error.response?.data?.message || "Delete failed");
-
           throw error;
         }
       },
@@ -231,7 +231,6 @@ const DistrictPage = () => {
           await fetchData();
         } catch (error) {
           notify.error(error.response?.data?.message || "Delete failed");
-
           throw error;
         }
       },
@@ -394,21 +393,23 @@ const DistrictPage = () => {
 
           <div className="flex items-center gap-2 shrink-0 w-full md:w-auto">
             <button
+              type="button"
               onClick={handleBulkDelete}
               disabled={selectedIds.length === 0 || loading}
               className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-white border border-gray-200 rounded px-4 py-2 shadow-sm text-sm font-semibold text-gray-600 hover:bg-red-50 hover:border-red-300 hover:text-red-700 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap transition-all"
             >
-              <Trash2 size={16} />
+              <Trash2 size={16} aria-hidden="true" />
               Delete
               {selectedIds.length > 0 && ` (${selectedIds.length})`}
             </button>
 
             <button
+              type="button"
               onClick={() => handleOpenModal()}
               disabled={formLoading}
               className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-[#1b2a5e] text-white rounded px-4 py-2 shadow-sm text-sm font-semibold hover:bg-blue-800 disabled:opacity-50 whitespace-nowrap transition-all"
             >
-              <Plus size={16} />
+              <Plus size={16} aria-hidden="true" />
               Add New
             </button>
           </div>
@@ -417,8 +418,17 @@ const DistrictPage = () => {
         {/* Table */}
         <div className="overflow-hidden relative min-h-[300px]">
           {loading && (
-            <div className="absolute inset-0 flex items-center justify-center bg-white/60 z-10">
-              <Loader2 className="animate-spin text-[#1b2a5e]" size={32} />
+            <div
+              className="absolute inset-0 flex items-center justify-center bg-white/60 z-10"
+              role="status"
+              aria-live="polite"
+            >
+              <Loader2
+                className="animate-spin text-[#1b2a5e]"
+                size={32}
+                aria-hidden="true"
+              />
+              <span className="sr-only">Loading districts...</span>
             </div>
           )}
 
@@ -430,75 +440,91 @@ const DistrictPage = () => {
               </div>
             )}
 
-            {paginatedData.map((item) => (
-              <div
-                key={item.id}
-                className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm space-y-3"
-              >
-                <div className="flex items-center gap-3 border-b border-gray-100 pb-2">
-                  <input
-                    type="checkbox"
-                    className="h-4 w-4 rounded accent-blue-900"
-                    checked={selectedIds.includes(item.id)}
-                    onChange={() => handleSelectRow(item.id)}
-                  />
+            {paginatedData.map((item) => {
+              const districtName = item.district_name || item.name || "District";
 
-                  <h4 className="font-bold text-gray-800 truncate flex-1">
-                    {item.sr}. {item.district_name || item.name}
-                  </h4>
-                </div>
+              return (
+                <div
+                  key={item.id}
+                  className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm space-y-3"
+                >
+                  <div className="flex items-center gap-3 border-b border-gray-100 pb-2">
+                    <input
+                      type="checkbox"
+                      aria-label={`Select district ${districtName}, row ${item.sr}`}
+                      className="h-4 w-4 rounded accent-blue-900"
+                      checked={selectedIds.includes(item.id)}
+                      onChange={() => handleSelectRow(item.id)}
+                    />
 
-                <div className="flex justify-between text-xs">
-                  <span className="text-gray-500 font-medium">State Name:</span>
-                  <span className="text-gray-800 font-semibold">
-                    {item.state_name || "N/A"}
-                  </span>
-                </div>
+                    <h4 className="font-bold text-gray-800 truncate flex-1">
+                      {item.sr}. {districtName}
+                    </h4>
+                  </div>
 
-                <div className="flex justify-between text-xs">
-                  <span className="text-gray-500 font-medium">Sort Order:</span>
-                  <span className="text-gray-800 font-semibold">
-                    {item.sort_order}
-                  </span>
-                </div>
+                  <div className="flex justify-between text-xs">
+                    <span className="text-gray-500 font-medium">
+                      State Name:
+                    </span>
+                    <span className="text-gray-800 font-semibold">
+                      {item.state_name || "N/A"}
+                    </span>
+                  </div>
 
-                <div className="flex justify-between items-center pt-2 border-t">
-                  <button
-                    onClick={() => handleStatusToggle(item.id, item.status)}
-                    disabled={statusLoadingId !== null}
-                    className={`px-3 py-1 rounded text-xs font-semibold disabled:opacity-50 ${
-                      String(item.status) === "1"
-                        ? "bg-green-100 text-green-800"
-                        : "bg-red-100 text-red-800"
-                    }`}
-                  >
-                    {statusLoadingId === item.id
-                      ? "Updating..."
-                      : String(item.status) === "1"
-                        ? "Active"
-                        : "Inactive"}
-                  </button>
+                  <div className="flex justify-between text-xs">
+                    <span className="text-gray-500 font-medium">
+                      Sort Order:
+                    </span>
+                    <span className="text-gray-800 font-semibold">
+                      {item.sort_order}
+                    </span>
+                  </div>
 
-                  <div className="flex gap-2">
+                  <div className="flex justify-between items-center pt-2 border-t">
                     <button
-                      onClick={() => handleOpenModal(item)}
-                      className="p-1.5 text-blue-600 hover:bg-blue-50 rounded"
-                      title="Edit"
+                      type="button"
+                      onClick={() => handleStatusToggle(item.id, item.status)}
+                      disabled={statusLoadingId !== null}
+                      aria-label={`Change status for district ${districtName}`}
+                      aria-pressed={String(item.status) === "1"}
+                      className={`px-3 py-1 rounded text-xs font-semibold disabled:opacity-50 ${
+                        String(item.status) === "1"
+                          ? "bg-green-100 text-green-800"
+                          : "bg-red-100 text-red-800"
+                      }`}
                     >
-                      <Edit size={14} />
+                      {statusLoadingId === item.id
+                        ? "Updating..."
+                        : String(item.status) === "1"
+                          ? "Active"
+                          : "Inactive"}
                     </button>
 
-                    <button
-                      onClick={() => handleDeleteClick(item.id)}
-                      className="p-1.5 text-red-600 hover:bg-red-50 rounded"
-                      title="Delete"
-                    >
-                      <Trash2 size={14} />
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenModal(item)}
+                        className="p-1.5 text-blue-600 hover:bg-blue-50 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600"
+                        aria-label={`Edit district ${districtName}`}
+                        title={`Edit district ${districtName}`}
+                      >
+                        <Edit size={14} aria-hidden="true" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteClick(item.id)}
+                        className="p-1.5 text-red-600 hover:bg-red-50 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-600"
+                        aria-label={`Delete district ${districtName}`}
+                        title={`Delete district ${districtName}`}
+                      >
+                        <Trash2 size={14} aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Desktop View */}
@@ -510,6 +536,8 @@ const DistrictPage = () => {
                     <div className="text-center">
                       <input
                         type="checkbox"
+                        aria-label="Select all districts on this page"
+                        title="Select all districts on this page"
                         className="h-4 w-4 rounded accent-blue-900"
                         onChange={(e) => handleSelectAll(e.target.checked)}
                         checked={isAllSelected}
@@ -527,84 +555,101 @@ const DistrictPage = () => {
 
                 rows:
                   paginatedData.length > 0
-                    ? paginatedData.map((item) => (
-                        <ListRow
-                          key={item.id}
-                          columns={gridTemplate}
-                          className={`bg-white hover:bg-gray-50 transition-colors border-b border-gray-100 last:border-none py-2 items-center ${
-                            selectedIds.includes(item.id) ? "bg-blue-50/50" : ""
-                          }`}
-                        >
-                          <span className="flex justify-center">
-                            <input
-                              type="checkbox"
-                              className="h-4 w-4 rounded accent-blue-900"
-                              checked={selectedIds.includes(item.id)}
-                              onChange={() => handleSelectRow(item.id)}
-                            />
-                          </span>
+                    ? paginatedData.map((item) => {
+                        const districtName =
+                          item.district_name || item.name || "District";
 
-                          <span className="text-left font-medium text-gray-700 text-[13px]">
-                            {item.sr}
-                          </span>
-
-                          <span className="text-left pl-2 truncate text-gray-700 text-[13px]">
-                            <TextHighlighter
-                              text={item.state_name || "N/A"}
-                              search={debouncedSearch}
-                            />
-                          </span>
-
-                          <span className="text-left pl-2 truncate text-gray-700 text-[13px]">
-                            <TextHighlighter
-                              text={item.district_name || item.name || ""}
-                              search={debouncedSearch}
-                            />
-                          </span>
-
-                          <span className="text-left pl-2 text-gray-700 text-[13px]">
-                            {item.sort_order}
-                          </span>
-
-                          <span className="flex justify-center">
-                            <button
-                              onClick={() =>
-                                handleStatusToggle(item.id, item.status)
-                              }
-                              disabled={statusLoadingId !== null}
-                              className={`px-2 py-0.5 rounded text-[11px] font-semibold disabled:opacity-50 ${
-                                String(item.status) === "1"
-                                  ? "bg-green-100 text-green-800"
-                                  : "bg-red-100 text-red-800"
-                              }`}
-                            >
-                              {statusLoadingId === item.id
-                                ? "Updating..."
-                                : String(item.status) === "1"
-                                  ? "Active"
-                                  : "Inactive"}
-                            </button>
-                          </span>
-
-                          <span className="flex justify-center gap-3">
-                            <Tooltip title="Edit">
-                              <Edit
-                                size={16}
-                                className="text-blue-600 hover:text-blue-800 cursor-pointer"
-                                onClick={() => handleOpenModal(item)}
+                        return (
+                          <ListRow
+                            key={item.id}
+                            columns={gridTemplate}
+                            className={`bg-white hover:bg-gray-50 transition-colors border-b border-gray-100 last:border-none py-2 items-center ${
+                              selectedIds.includes(item.id)
+                                ? "bg-blue-50/50"
+                                : ""
+                            }`}
+                          >
+                            <span className="flex justify-center">
+                              <input
+                                type="checkbox"
+                                aria-label={`Select district ${districtName}, row ${item.sr}`}
+                                className="h-4 w-4 rounded accent-blue-900"
+                                checked={selectedIds.includes(item.id)}
+                                onChange={() => handleSelectRow(item.id)}
                               />
-                            </Tooltip>
+                            </span>
 
-                            <Tooltip title="Delete">
-                              <Trash2
-                                size={16}
-                                className="text-red-600 hover:text-red-800 cursor-pointer"
-                                onClick={() => handleDeleteClick(item.id)}
+                            <span className="text-left font-medium text-gray-700 text-[13px]">
+                              {item.sr}
+                            </span>
+
+                            <span className="text-left pl-2 truncate text-gray-700 text-[13px]">
+                              <TextHighlighter
+                                text={item.state_name || "N/A"}
+                                search={debouncedSearch}
                               />
-                            </Tooltip>
-                          </span>
-                        </ListRow>
-                      ))
+                            </span>
+
+                            <span className="text-left pl-2 truncate text-gray-700 text-[13px]">
+                              <TextHighlighter
+                                text={item.district_name || item.name || ""}
+                                search={debouncedSearch}
+                              />
+                            </span>
+
+                            <span className="text-left pl-2 text-gray-700 text-[13px]">
+                              {item.sort_order}
+                            </span>
+
+                            <span className="flex justify-center">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleStatusToggle(item.id, item.status)
+                                }
+                                disabled={statusLoadingId !== null}
+                                aria-label={`Change status for district ${districtName}`}
+                                aria-pressed={String(item.status) === "1"}
+                                className={`px-2 py-0.5 rounded text-[11px] font-semibold disabled:opacity-50 ${
+                                  String(item.status) === "1"
+                                    ? "bg-green-100 text-green-800"
+                                    : "bg-red-100 text-red-800"
+                                }`}
+                              >
+                                {statusLoadingId === item.id
+                                  ? "Updating..."
+                                  : String(item.status) === "1"
+                                    ? "Active"
+                                    : "Inactive"}
+                              </button>
+                            </span>
+
+                            <span className="flex justify-center gap-3">
+                              <Tooltip title="Edit">
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenModal(item)}
+                                  aria-label={`Edit district ${districtName}`}
+                                  className="text-blue-600 hover:text-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 rounded"
+                                >
+                                  <Edit size={16} aria-hidden="true" />
+                                </button>
+                              </Tooltip>
+
+                              <Tooltip title="Delete">
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteClick(item.id)}
+                                  aria-label={`Delete district ${districtName}`}
+                                  className="text-red-600 hover:text-red-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-600 rounded"
+                                >
+                                  <Trash2 size={16} aria-hidden="true" />
+                                </button>
+                              </Tooltip>
+                            </span>
+                          </ListRow>
+                        );
+                      })
                     : !loading && (
                         <div className="py-10 text-center text-gray-400 italic w-full">
                           No records found
@@ -635,12 +680,17 @@ const DistrictPage = () => {
         maskClosable={!formLoading}
       >
         <form onSubmit={handleSubmit} className="space-y-4 pt-4">
+          {/* State */}
           <div>
-            <label className="block text-sm font-medium mb-1">
+            <label
+              htmlFor="district-state"
+              className="block text-sm font-medium mb-1"
+            >
               State <span className="text-red-500">*</span>
             </label>
 
             <select
+              id="district-state"
               value={formData.state_id}
               onChange={(e) =>
                 setFormData((prev) => ({
@@ -668,12 +718,17 @@ const DistrictPage = () => {
             )}
           </div>
 
+          {/* District Name */}
           <div>
-            <label className="block text-sm font-medium mb-1">
+            <label
+              htmlFor="district-name"
+              className="block text-sm font-medium mb-1"
+            >
               District Name <span className="text-red-500">*</span>
             </label>
 
             <input
+              id="district-name"
               type="text"
               value={formData.district_name}
               onChange={(e) =>
@@ -690,10 +745,17 @@ const DistrictPage = () => {
             />
           </div>
 
+          {/* Sort Order */}
           <div>
-            <label className="block text-sm font-medium mb-1">Sort Order</label>
+            <label
+              htmlFor="district-sort-order"
+              className="block text-sm font-medium mb-1"
+            >
+              Sort Order
+            </label>
 
             <input
+              id="district-sort-order"
               type="number"
               min="0"
               value={formData.sort_order}
@@ -708,12 +770,17 @@ const DistrictPage = () => {
             />
           </div>
 
+          {/* Status */}
           <div>
-            <label className="block text-sm font-medium mb-1">
+            <label
+              htmlFor="district-status"
+              className="block text-sm font-medium mb-1"
+            >
               Status <span className="text-red-500">*</span>
             </label>
 
             <select
+              id="district-status"
               value={formData.status}
               onChange={(e) =>
                 setFormData((prev) => ({
@@ -729,6 +796,7 @@ const DistrictPage = () => {
             </select>
           </div>
 
+          {/* Actions */}
           <div className="flex justify-end space-x-2 pt-2">
             <button
               type="button"
@@ -744,7 +812,13 @@ const DistrictPage = () => {
               disabled={formLoading || stateOptions.length === 0}
               className="px-4 py-2 bg-[#1b2a5e] text-white rounded text-sm flex items-center gap-2 disabled:opacity-60"
             >
-              {formLoading && <Loader2 size={15} className="animate-spin" />}
+              {formLoading && (
+                <Loader2
+                  size={15}
+                  className="animate-spin"
+                  aria-hidden="true"
+                />
+              )}
 
               {formLoading ? "Saving..." : "Save"}
             </button>

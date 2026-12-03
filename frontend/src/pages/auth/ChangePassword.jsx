@@ -28,8 +28,7 @@ const ChangePassword = () => {
     });
   }, [newPasswordValue]);
 
-  /* ---------- PASSWORD VALIDATION ---------- */
-
+  // PASSWORD VALIDATION
   const isPasswordValid = (password) => {
     return (
       password.length >= 8 &&
@@ -41,8 +40,7 @@ const ChangePassword = () => {
     );
   };
 
-  /* ---------- CHARACTER RESTRICTION ---------- */
-
+  // CHARACTER RESTRICTION
   const handleKeyPress = (e) => {
     const allowedRegex = /^[A-Za-z0-9@#$&]$/;
 
@@ -52,15 +50,13 @@ const ChangePassword = () => {
     }
   };
 
-  /* ---------- PREVENT COPY / PASTE ---------- */
-
+  // PREVENT COPY / PASTE
   const handlePaste = (e) => {
     e.preventDefault();
     notify.error("Copy/Paste is not allowed");
   };
 
-  /* ---------- FORM SUBMISSION ---------- */
-
+  // FORM SUBMISSION
   const onFinish = async (values) => {
     if (loading) return;
 
@@ -105,10 +101,10 @@ const ChangePassword = () => {
     }
   };
 
-  /* ---------- CLEAR FORM ---------- */
-
+  // CLEAR FORM
   const handleClear = () => {
     form.resetFields();
+
     form.setFieldsValue({
       old_password: "",
       new_password: "",
@@ -116,8 +112,22 @@ const ChangePassword = () => {
     });
   };
 
-  /* ---------- VALIDATION ITEM ---------- */
+  // PASSWORD INPUT ACCESSIBILITY STYLES
+  const passwordInputStyles = {
+    input: {
+      minHeight: "44px",
+    },
+    suffix: {
+      minWidth: "44px",
+      minHeight: "44px",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      marginInlineEnd: "0",
+    },
+  };
 
+  // VALIDATION ITEM
   const ValidationItem = ({ label, isMet }) => (
     <div
       className={`flex items-center gap-2 text-xs transition-all ${
@@ -125,9 +135,9 @@ const ChangePassword = () => {
       }`}
     >
       {isMet ? (
-        <CheckCircle2 size={14} className="shrink-0" />
+        <CheckCircle2 size={14} className="shrink-0" aria-hidden="true" />
       ) : (
-        <Circle size={14} className="shrink-0 opacity-50" />
+        <Circle size={14} className="shrink-0 opacity-50" aria-hidden="true" />
       )}
 
       <span className={isMet ? "font-semibold" : "font-normal"}>{label}</span>
@@ -147,7 +157,7 @@ const ChangePassword = () => {
           {/* HEADER */}
           <div className="px-6 py-5 border-b border-gray-200 flex items-center gap-3">
             <div className="w-11 h-11 rounded-full bg-orange-50 text-orange-600 flex items-center justify-center">
-              <ShieldCheck size={23} />
+              <ShieldCheck size={23} aria-hidden="true" />
             </div>
 
             <div>
@@ -190,10 +200,13 @@ const ChangePassword = () => {
                 ]}
               >
                 <Input.Password
+                  id="old_password"
                   placeholder="Enter your current password"
                   maxLength={128}
                   autoComplete="current-password"
-                  className={inputClass}
+                  className={`${inputClass} password-accessible-input`}
+                  styles={passwordInputStyles}
+                  visibilityToggle
                 />
               </Form.Item>
 
@@ -231,6 +244,7 @@ const ChangePassword = () => {
                   ]}
                 >
                   <Input.Password
+                    id="new_password"
                     maxLength={30}
                     autoComplete="new-password"
                     onKeyDown={handleKeyPress}
@@ -238,7 +252,9 @@ const ChangePassword = () => {
                     onCopy={handlePaste}
                     onCut={handlePaste}
                     placeholder="Enter new password"
-                    className={inputClass}
+                    className={`${inputClass} password-accessible-input`}
+                    styles={passwordInputStyles}
+                    visibilityToggle
                   />
                 </Form.Item>
 
@@ -323,6 +339,7 @@ const ChangePassword = () => {
                 ]}
               >
                 <Input.Password
+                  id="confirm_new_password"
                   maxLength={30}
                   autoComplete="new-password"
                   onKeyDown={handleKeyPress}
@@ -330,7 +347,9 @@ const ChangePassword = () => {
                   onCopy={handlePaste}
                   onCut={handlePaste}
                   placeholder="Confirm new password"
-                  className={inputClass}
+                  className={`${inputClass} password-accessible-input`}
+                  styles={passwordInputStyles}
+                  visibilityToggle
                 />
               </Form.Item>
 
@@ -343,20 +362,27 @@ const ChangePassword = () => {
                 <div className="flex gap-3 w-full sm:w-auto">
                   <button
                     type="button"
+                    aria-label="Clear password form"
                     onClick={handleClear}
                     disabled={loading}
-                    className="flex-1 sm:flex-none px-5 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition disabled:opacity-50"
+                    className="min-h-[44px] flex-1 sm:flex-none px-5 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition disabled:opacity-50"
                   >
                     Clear
                   </button>
 
                   <button
                     type="submit"
+                    aria-label={
+                      loading ? "Updating password" : "Update password"
+                    }
                     disabled={loading}
-                    className="flex-1 sm:flex-none px-6 py-2.5 text-sm font-semibold text-white bg-slate-800 rounded-md hover:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-700 disabled:opacity-60 disabled:cursor-not-allowed transition flex items-center justify-center gap-2"
+                    className="min-h-[44px] flex-1 sm:flex-none px-6 py-2.5 text-sm font-semibold text-white bg-slate-800 rounded-md hover:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-700 disabled:opacity-60 disabled:cursor-not-allowed transition flex items-center justify-center gap-2"
                   >
                     {loading && (
-                      <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      <span
+                        className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"
+                        aria-hidden="true"
+                      />
                     )}
 
                     {loading ? "Updating..." : "Update Password"}

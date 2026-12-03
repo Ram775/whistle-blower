@@ -30,24 +30,20 @@ const initialFormData = {
 };
 
 const UserList = () => {
-  // Data State
   const [apiData, setApiData] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Table State
   const [currentPage, setCurrentPage] = useState(1);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [perPage, setPerPage] = useState(10);
   const [selectedFilter, setSelectedFilter] = useState("");
 
-  // Modal State
   const [showModal, setShowModal] = useState(false);
   const [editId, setEditId] = useState(null);
   const [formData, setFormData] = useState(initialFormData);
   const [formLoading, setFormLoading] = useState(false);
 
-  // Status Loading
   const [statusLoadingId, setStatusLoadingId] = useState(null);
 
   // Debounced Search
@@ -169,11 +165,9 @@ const UserList = () => {
         }
 
         await userService.updateUser(editId, payload);
-
         notify.success("User updated successfully!");
       } else {
         await userService.createUser(payload);
-
         notify.success("User created successfully!");
       }
 
@@ -183,7 +177,6 @@ const UserList = () => {
       await fetchUsers();
     } catch (error) {
       console.error("Save user error:", error);
-
       notify.error(error.response?.data?.message || "Operation failed");
     } finally {
       setFormLoading(false);
@@ -231,7 +224,6 @@ const UserList = () => {
           await userService.changeUserStatus(id, "0");
 
           notify.success("User deactivated successfully!");
-
           await fetchUsers();
         } catch (error) {
           console.error("Deactivate user error:", error);
@@ -276,7 +268,6 @@ const UserList = () => {
 
   // Pagination
   const totalPages = Math.max(1, Math.ceil(filteredData.length / perPage));
-
   const startIndex = (currentPage - 1) * perPage;
 
   const paginatedData = useMemo(
@@ -374,7 +365,6 @@ const UserList = () => {
       });
 
       const fileDate = now.toISOString().split("T")[0];
-
       const fileTime = now.toTimeString().split(" ")[0].replace(/:/g, "-");
 
       saveAs(blob, `Users_List_${fileDate}_${fileTime}.xlsx`);
@@ -497,7 +487,6 @@ const UserList = () => {
     }
   };
 
-  // Desktop Table Grid
   const gridTemplate = "grid-cols-[50px_60px_1.5fr_1.5fr_1fr_100px_100px]";
 
   return (
@@ -536,11 +525,12 @@ const UserList = () => {
           <div className="flex items-center gap-2 shrink-0 w-full md:w-auto mt-2 md:mt-0">
             <button
               type="button"
+              aria-label="Add new user"
               onClick={() => handleOpenModal()}
               disabled={formLoading}
               className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-[#1b2a5e] text-white rounded px-4 py-2 shadow-sm text-sm font-semibold hover:bg-blue-800 disabled:opacity-60 whitespace-nowrap transition-all"
             >
-              <UserPlus size={16} />
+              <UserPlus size={16} aria-hidden="true" />
               Add New User
             </button>
           </div>
@@ -549,8 +539,17 @@ const UserList = () => {
         {/* Table Container */}
         <div className="overflow-hidden relative min-h-[300px]">
           {loading && (
-            <div className="absolute inset-0 flex items-center justify-center bg-white/60 z-10">
-              <Loader2 className="animate-spin text-[#1b2a5e]" size={32} />
+            <div
+              className="absolute inset-0 flex items-center justify-center bg-white/60 z-10"
+              role="status"
+              aria-label="Loading users"
+            >
+              <Loader2
+                className="animate-spin text-[#1b2a5e]"
+                size={32}
+                aria-hidden="true"
+              />
+              <span className="sr-only">Loading users...</span>
             </div>
           )}
 
@@ -583,6 +582,8 @@ const UserList = () => {
 
                   <button
                     type="button"
+                    aria-label={`Change status for ${item?.full_name || "user"}. Current status: ${String(item.status) === "1" ? "Active" : "Inactive"}`}
+                    aria-pressed={String(item.status) === "1"}
                     disabled={statusLoadingId !== null}
                     onClick={() => handleStatusToggle(item.id, item.status)}
                     className={`px-3 py-1 rounded text-[11px] font-semibold shrink-0 disabled:opacity-60 ${
@@ -592,7 +593,11 @@ const UserList = () => {
                     }`}
                   >
                     {statusLoadingId === item.id ? (
-                      <Loader2 size={13} className="animate-spin" />
+                      <Loader2
+                        size={13}
+                        className="animate-spin"
+                        aria-hidden="true"
+                      />
                     ) : String(item.status) === "1" ? (
                       "Active"
                     ) : (
@@ -632,21 +637,23 @@ const UserList = () => {
                 <div className="flex justify-end gap-3 pt-3 border-t border-gray-100">
                   <button
                     type="button"
+                    aria-label={`Edit ${item?.full_name || "user"}`}
                     onClick={() => handleOpenModal(item.id)}
                     disabled={formLoading || statusLoadingId !== null}
                     className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-blue-50 text-blue-700 rounded font-bold text-xs uppercase hover:bg-blue-100 disabled:opacity-60 transition-colors"
                   >
-                    <Edit size={14} />
+                    <Edit size={14} aria-hidden="true" />
                     Edit
                   </button>
 
                   <button
                     type="button"
+                    aria-label={`Deactivate ${item?.full_name || "user"}`}
                     onClick={() => handleDeleteClick(item.id)}
                     disabled={statusLoadingId !== null}
                     className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-red-50 text-red-700 rounded font-bold text-xs uppercase hover:bg-red-100 disabled:opacity-60 transition-colors"
                   >
-                    <UserX size={14} />
+                    <UserX size={14} aria-hidden="true" />
                     Deactivate
                   </button>
                 </div>
@@ -718,6 +725,8 @@ const UserList = () => {
                           <span className="flex justify-center">
                             <button
                               type="button"
+                              aria-label={`Change status for ${item?.full_name || "user"}. Current status: ${String(item.status) === "1" ? "Active" : "Inactive"}`}
+                              aria-pressed={String(item.status) === "1"}
                               disabled={statusLoadingId !== null}
                               onClick={() =>
                                 handleStatusToggle(item.id, item.status)
@@ -729,7 +738,11 @@ const UserList = () => {
                               }`}
                             >
                               {statusLoadingId === item.id ? (
-                                <Loader2 size={13} className="animate-spin" />
+                                <Loader2
+                                  size={13}
+                                  className="animate-spin"
+                                  aria-hidden="true"
+                                />
                               ) : String(item.status) === "1" ? (
                                 "Active"
                               ) : (
@@ -742,6 +755,8 @@ const UserList = () => {
                             <Tooltip title="Edit User">
                               <button
                                 type="button"
+                                aria-label={`Edit ${item?.full_name || "user"}`}
+                                title="Edit User"
                                 disabled={
                                   formLoading || statusLoadingId !== null
                                 }
@@ -750,7 +765,8 @@ const UserList = () => {
                               >
                                 <Edit
                                   size={16}
-                                  className="text-blue-600 hover:text-blue-800 cursor-pointer transition-colors"
+                                  aria-hidden="true"
+                                  className="text-black hover:text-blue-800 cursor-pointer transition-colors"
                                 />
                               </button>
                             </Tooltip>
@@ -758,13 +774,16 @@ const UserList = () => {
                             <Tooltip title="Deactivate User">
                               <button
                                 type="button"
+                                aria-label={`Deactivate ${item?.full_name || "user"}`}
+                                title="Deactivate User"
                                 disabled={statusLoadingId !== null}
                                 onClick={() => handleDeleteClick(item.id)}
                                 className="disabled:opacity-50"
                               >
                                 <Trash2
                                   size={16}
-                                  className="text-red-600 hover:text-red-800 cursor-pointer transition-colors"
+                                  aria-hidden="true"
+                                  className="text-black hover:text-red-800 cursor-pointer transition-colors"
                                 />
                               </button>
                             </Tooltip>
@@ -803,134 +822,146 @@ const UserList = () => {
         <form onSubmit={handleSubmit} className="space-y-4 pt-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium mb-1">
+              <label
+                htmlFor="user-first-name"
+                className="block text-sm font-medium mb-1"
+              >
                 First Name *
               </label>
-
               <input
+                id="user-first-name"
                 type="text"
                 value={formData.first_name}
                 onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    first_name: e.target.value,
-                  })
+                  setFormData({ ...formData, first_name: e.target.value })
                 }
                 required
                 disabled={formLoading}
+                autoComplete="given-name"
                 className="w-full border p-2 rounded focus:ring-1 focus:ring-blue-500 outline-none text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-1">
+              <label
+                htmlFor="user-middle-name"
+                className="block text-sm font-medium mb-1"
+              >
                 Middle Name
               </label>
-
               <input
+                id="user-middle-name"
                 type="text"
                 value={formData.middle_name}
                 onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    middle_name: e.target.value,
-                  })
+                  setFormData({ ...formData, middle_name: e.target.value })
                 }
                 disabled={formLoading}
+                autoComplete="additional-name"
                 className="w-full border p-2 rounded focus:ring-1 focus:ring-blue-500 outline-none text-sm"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">Last Name</label>
-
+            <label
+              htmlFor="user-last-name"
+              className="block text-sm font-medium mb-1"
+            >
+              Last Name
+            </label>
             <input
+              id="user-last-name"
               type="text"
               value={formData.last_name}
               onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  last_name: e.target.value,
-                })
+                setFormData({ ...formData, last_name: e.target.value })
               }
               disabled={formLoading}
+              autoComplete="family-name"
               className="w-full border p-2 rounded focus:ring-1 focus:ring-blue-500 outline-none text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">Email *</label>
-
+            <label
+              htmlFor="user-email"
+              className="block text-sm font-medium mb-1"
+            >
+              Email *
+            </label>
             <input
+              id="user-email"
               type="email"
               value={formData.email_id}
               onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  email_id: e.target.value,
-                })
+                setFormData({ ...formData, email_id: e.target.value })
               }
               required
               disabled={formLoading}
+              autoComplete="email"
               className="w-full border p-2 rounded focus:ring-1 focus:ring-blue-500 outline-none text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">
+            <label
+              htmlFor="user-mobile"
+              className="block text-sm font-medium mb-1"
+            >
               Mobile (10 digits) *
             </label>
-
             <input
+              id="user-mobile"
               type="tel"
               value={formData.mobile_no}
               onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  mobile_no: e.target.value,
-                })
+                setFormData({ ...formData, mobile_no: e.target.value })
               }
               required
               maxLength={10}
               pattern="[0-9]{10}"
               disabled={formLoading}
+              autoComplete="tel"
               className="w-full border p-2 rounded focus:ring-1 focus:ring-blue-500 outline-none text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">
+            <label
+              htmlFor="user-password"
+              className="block text-sm font-medium mb-1"
+            >
               Password {editId && "(Leave blank to keep current)"}
               {!editId && " *"}
             </label>
-
             <input
+              id="user-password"
               type="password"
               value={formData.password}
               onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  password: e.target.value,
-                })
+                setFormData({ ...formData, password: e.target.value })
               }
               required={!editId}
               minLength={8}
               disabled={formLoading}
+              autoComplete={editId ? "new-password" : "new-password"}
               className="w-full border p-2 rounded focus:ring-1 focus:ring-blue-500 outline-none text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">Status</label>
-
+            <label
+              htmlFor="user-status"
+              className="block text-sm font-medium mb-1"
+            >
+              Status
+            </label>
             <select
+              id="user-status"
               value={formData.status}
               onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  status: e.target.value,
-                })
+                setFormData({ ...formData, status: e.target.value })
               }
               disabled={formLoading}
               className="w-full border p-2 rounded focus:ring-1 focus:ring-blue-500 outline-none text-sm"
@@ -943,6 +974,7 @@ const UserList = () => {
           <div className="flex justify-end space-x-2 pt-2">
             <button
               type="button"
+              aria-label="Cancel user form"
               onClick={handleCloseModal}
               disabled={formLoading}
               className="px-4 py-2 border rounded text-sm hover:bg-gray-50 font-medium disabled:opacity-50"
@@ -952,11 +984,23 @@ const UserList = () => {
 
             <button
               type="submit"
+              aria-label={
+                formLoading
+                  ? "Saving user"
+                  : editId
+                    ? "Update user"
+                    : "Create user"
+              }
               disabled={formLoading}
               className="px-4 py-2 bg-[#1b2a5e] text-white rounded hover:bg-blue-800 text-sm font-medium disabled:opacity-60 flex items-center gap-2"
             >
-              {formLoading && <Loader2 size={15} className="animate-spin" />}
-
+              {formLoading && (
+                <Loader2
+                  size={15}
+                  className="animate-spin"
+                  aria-hidden="true"
+                />
+              )}
               {formLoading
                 ? "Please wait..."
                 : editId

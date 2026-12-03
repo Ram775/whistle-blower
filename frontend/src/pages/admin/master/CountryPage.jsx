@@ -1,4 +1,11 @@
-import { useState, useMemo, useEffect, useCallback } from "react";
+
+import {
+  useState,
+  useMemo,
+  useEffect,
+  useCallback,
+  useRef,
+} from "react";
 import { Plus, Edit, Trash2, Loader2 } from "lucide-react";
 import { Tooltip, Modal } from "antd";
 import { ExclamationCircleOutlined } from "@ant-design/icons";
@@ -38,6 +45,8 @@ const CountryPage = () => {
   const [editId, setEditId] = useState(null);
   const [formData, setFormData] = useState(initialFormData);
 
+  const selectAllRef = useRef(null);
+
   // Debounced search
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -56,7 +65,9 @@ const CountryPage = () => {
 
       setApiData(Array.isArray(res.data) ? res.data : []);
     } catch (error) {
-      notify.error(error.response?.data?.message || "Failed to load countries");
+      notify.error(
+        error.response?.data?.message || "Failed to load countries"
+      );
     } finally {
       setLoading(false);
     }
@@ -159,7 +170,6 @@ const CountryPage = () => {
           await fetchData();
         } catch (error) {
           notify.error(error.response?.data?.message || "Delete failed");
-
           throw error;
         }
       },
@@ -190,7 +200,7 @@ const CountryPage = () => {
           await masterService.deleteCountries(idsToDelete);
 
           setSelectedIds((prev) =>
-            prev.filter((id) => !idsToDelete.includes(id)),
+            prev.filter((id) => !idsToDelete.includes(id))
           );
 
           notify.success("Records deleted successfully!");
@@ -198,7 +208,6 @@ const CountryPage = () => {
           await fetchData();
         } catch (error) {
           notify.error(error.response?.data?.message || "Delete failed");
-
           throw error;
         }
       },
@@ -218,13 +227,15 @@ const CountryPage = () => {
 
       setApiData((prev) =>
         prev.map((item) =>
-          item.id === id ? { ...item, status: newStatus } : item,
-        ),
+          item.id === id ? { ...item, status: newStatus } : item
+        )
       );
 
       notify.success("Status updated!");
     } catch (error) {
-      notify.error(error.response?.data?.message || "Failed to update status");
+      notify.error(
+        error.response?.data?.message || "Failed to update status"
+      );
     } finally {
       setStatusLoadingId(null);
     }
@@ -238,16 +249,14 @@ const CountryPage = () => {
 
     if (term) {
       result = result.filter((item) =>
-        String(item.name || "")
-          .toLowerCase()
-          .includes(term),
+        String(item.name || "").toLowerCase().includes(term)
       );
     }
 
     if (selectedFilter) {
       result = result.filter(
         (item) =>
-          String(item.status) === (selectedFilter === "Active" ? "1" : "0"),
+          String(item.status) === (selectedFilter === "Active" ? "1" : "0")
       );
     }
 
@@ -303,7 +312,7 @@ const CountryPage = () => {
     setSelectedIds((prev) =>
       prev.includes(id)
         ? prev.filter((itemId) => itemId !== id)
-        : [...prev, id],
+        : [...prev, id]
     );
   };
 
@@ -311,6 +320,17 @@ const CountryPage = () => {
   const isAllSelected =
     paginatedData.length > 0 &&
     paginatedData.every((item) => selectedIds.includes(item.id));
+
+  const isSomeSelected =
+    paginatedData.some((item) => selectedIds.includes(item.id)) &&
+    !isAllSelected;
+
+  // Native indeterminate checkbox state
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = isSomeSelected;
+    }
+  }, [isSomeSelected]);
 
   const handleSelectAll = (checked) => {
     const currentPageIds = paginatedData.map((item) => item.id);
@@ -361,21 +381,23 @@ const CountryPage = () => {
 
           <div className="flex items-center gap-2 shrink-0 w-full md:w-auto">
             <button
+              type="button"
               onClick={handleBulkDelete}
               disabled={selectedIds.length === 0 || loading}
-              className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-white border border-gray-200 rounded px-4 py-2 shadow-sm text-sm font-semibold text-gray-600 hover:bg-red-50 hover:border-red-300 hover:text-red-700 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap transition-all"
+              className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-white border border-gray-200 rounded px-4 py-2 shadow-sm text-sm font-semibold text-gray-700 hover:bg-red-50 hover:border-red-300 hover:text-red-800 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
             >
-              <Trash2 size={16} />
+              <Trash2 size={16} aria-hidden="true" />
               Delete
               {selectedIds.length > 0 && ` (${selectedIds.length})`}
             </button>
 
             <button
+              type="button"
               onClick={() => handleOpenModal()}
               disabled={formLoading}
-              className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-[#1b2a5e] text-white rounded px-4 py-2 shadow-sm text-sm font-semibold hover:bg-blue-800 disabled:opacity-50 whitespace-nowrap transition-all"
+              className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-[#1b2a5e] text-white rounded px-4 py-2 shadow-sm text-sm font-semibold hover:bg-blue-800 disabled:opacity-50 whitespace-nowrap transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-800 focus-visible:ring-offset-2"
             >
-              <Plus size={16} />
+              <Plus size={16} aria-hidden="true" />
               Add New
             </button>
           </div>
@@ -384,15 +406,24 @@ const CountryPage = () => {
         {/* Table */}
         <div className="overflow-hidden relative min-h-[300px]">
           {loading && (
-            <div className="absolute inset-0 flex items-center justify-center bg-white/60 z-10">
-              <Loader2 className="animate-spin text-[#1b2a5e]" size={32} />
+            <div
+              className="absolute inset-0 flex items-center justify-center bg-white/60 z-10"
+              role="status"
+              aria-live="polite"
+              aria-label="Loading countries"
+            >
+              <Loader2
+                className="animate-spin text-[#1b2a5e]"
+                size={32}
+                aria-hidden="true"
+              />
             </div>
           )}
 
           {/* Mobile View */}
           <div className="block lg:hidden space-y-4 p-1">
             {paginatedData.length === 0 && !loading && (
-              <div className="p-10 text-center text-gray-500 font-medium bg-white rounded-xl border border-dashed border-gray-300">
+              <div className="p-10 text-center text-gray-600 font-medium bg-white rounded-xl border border-dashed border-gray-300">
                 No records found
               </div>
             )}
@@ -405,18 +436,22 @@ const CountryPage = () => {
                 <div className="flex items-center gap-3 border-b border-gray-100 pb-2">
                   <input
                     type="checkbox"
-                    className="h-4 w-4 rounded accent-blue-900"
+                    id={`mobile-country-select-${item.id}`}
+                    aria-label={`Select ${item.name}`}
+                    className="h-4 w-4 shrink-0 rounded accent-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
                     checked={selectedIds.includes(item.id)}
                     onChange={() => handleSelectRow(item.id)}
                   />
 
-                  <h4 className="font-bold text-gray-800 truncate flex-1">
+                  <h3 className="font-bold text-gray-800 truncate flex-1">
                     {item.sr}. {item.name}
-                  </h4>
+                  </h3>
                 </div>
 
                 <div className="flex justify-between text-xs">
-                  <span className="text-gray-500 font-medium">Sort Order:</span>
+                  <span className="text-gray-600 font-medium">
+                    Sort Order:
+                  </span>
                   <span className="text-gray-800 font-semibold">
                     {item.sort_order}
                   </span>
@@ -424,12 +459,16 @@ const CountryPage = () => {
 
                 <div className="flex justify-between items-center pt-2 border-t">
                   <button
+                    type="button"
                     onClick={() => handleStatusToggle(item.id, item.status)}
                     disabled={statusLoadingId !== null}
-                    className={`px-3 py-1 rounded text-xs font-semibold disabled:opacity-50 ${
+                    aria-label={`Change ${item.name} status. Current status: ${
+                      String(item.status) === "1" ? "Active" : "Inactive"
+                    }`}
+                    className={`px-3 py-1 rounded text-xs font-semibold disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 ${
                       String(item.status) === "1"
-                        ? "bg-green-100 text-green-800"
-                        : "bg-red-100 text-red-800"
+                        ? "bg-green-100 text-green-900"
+                        : "bg-red-100 text-red-900"
                     }`}
                   >
                     {statusLoadingId === item.id
@@ -441,19 +480,23 @@ const CountryPage = () => {
 
                   <div className="flex gap-2">
                     <button
+                      type="button"
                       onClick={() => handleOpenModal(item)}
-                      className="p-1.5 text-blue-600 hover:bg-blue-50 rounded"
+                      className="inline-flex items-center justify-center min-h-9 min-w-9 p-1.5 text-blue-800 hover:bg-blue-50 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
+                      aria-label={`Edit ${item.name}`}
                       title="Edit"
                     >
-                      <Edit size={14} />
+                      <Edit size={16} aria-hidden="true" />
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => handleDeleteClick(item.id)}
-                      className="p-1.5 text-red-600 hover:bg-red-50 rounded"
+                      className="inline-flex items-center justify-center min-h-9 min-w-9 p-1.5 text-red-700 hover:bg-red-50 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700"
+                      aria-label={`Delete ${item.name}`}
                       title="Delete"
                     >
-                      <Trash2 size={14} />
+                      <Trash2 size={16} aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -469,10 +512,14 @@ const CountryPage = () => {
                   <ListHeader className="bg-[#d2dfff] text-[#1b2a5e] rounded-none border-none py-2 uppercase text-[12px] font-bold">
                     <div className="text-center">
                       <input
+                        ref={selectAllRef}
                         type="checkbox"
-                        className="h-4 w-4 rounded accent-blue-900"
+                        id="desktop-select-all-countries"
+                        aria-label="Select all countries on this page"
+                        className="h-4 w-4 rounded accent-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
                         onChange={(e) => handleSelectAll(e.target.checked)}
                         checked={isAllSelected}
+                        disabled={paginatedData.length === 0}
                       />
                     </div>
 
@@ -491,13 +538,17 @@ const CountryPage = () => {
                           key={item.id}
                           columns={gridTemplate}
                           className={`bg-white hover:bg-gray-50 transition-colors border-b border-gray-100 last:border-none py-2 items-center ${
-                            selectedIds.includes(item.id) ? "bg-blue-50/50" : ""
+                            selectedIds.includes(item.id)
+                              ? "bg-blue-50/50"
+                              : ""
                           }`}
                         >
                           <span className="flex justify-center">
                             <input
                               type="checkbox"
-                              className="h-4 w-4 rounded accent-blue-900"
+                              id={`desktop-country-select-${item.id}`}
+                              aria-label={`Select ${item.name}`}
+                              className="h-4 w-4 rounded accent-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
                               checked={selectedIds.includes(item.id)}
                               onChange={() => handleSelectRow(item.id)}
                             />
@@ -520,14 +571,20 @@ const CountryPage = () => {
 
                           <span className="flex justify-center">
                             <button
+                              type="button"
                               onClick={() =>
                                 handleStatusToggle(item.id, item.status)
                               }
                               disabled={statusLoadingId !== null}
-                              className={`px-2 py-0.5 rounded text-[11px] font-semibold disabled:opacity-50 ${
+                              aria-label={`Change ${item.name} status. Current status: ${
                                 String(item.status) === "1"
-                                  ? "bg-green-100 text-green-800"
-                                  : "bg-red-100 text-red-800"
+                                  ? "Active"
+                                  : "Inactive"
+                              }`}
+                              className={`px-2 py-0.5 rounded text-[11px] font-semibold disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 ${
+                                String(item.status) === "1"
+                                  ? "bg-green-100 text-green-900"
+                                  : "bg-red-100 text-red-900"
                               }`}
                             >
                               {statusLoadingId === item.id
@@ -540,25 +597,31 @@ const CountryPage = () => {
 
                           <span className="flex justify-center gap-3">
                             <Tooltip title="Edit">
-                              <Edit
-                                size={16}
-                                className="text-blue-600 hover:text-blue-800 cursor-pointer"
+                              <button
+                                type="button"
                                 onClick={() => handleOpenModal(item)}
-                              />
+                                aria-label={`Edit ${item.name}`}
+                                className="inline-flex items-center justify-center min-h-8 min-w-8 rounded text-blue-800 hover:text-blue-950 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
+                              >
+                                <Edit size={16} aria-hidden="true" />
+                              </button>
                             </Tooltip>
 
                             <Tooltip title="Delete">
-                              <Trash2
-                                size={16}
-                                className="text-red-600 hover:text-red-800 cursor-pointer"
+                              <button
+                                type="button"
                                 onClick={() => handleDeleteClick(item.id)}
-                              />
+                                aria-label={`Delete ${item.name}`}
+                                className="inline-flex items-center justify-center min-h-8 min-w-8 rounded text-red-700 hover:text-red-900 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700"
+                              >
+                                <Trash2 size={16} aria-hidden="true" />
+                              </button>
                             </Tooltip>
                           </span>
                         </ListRow>
                       ))
                     : !loading && (
-                        <div className="py-10 text-center text-gray-400 italic w-full">
+                        <div className="py-10 text-center text-gray-600 italic w-full">
                           No records found
                         </div>
                       ),
@@ -586,13 +649,22 @@ const CountryPage = () => {
         closable={!formLoading}
         maskClosable={!formLoading}
       >
-        <form onSubmit={handleSubmit} className="space-y-4 pt-4">
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-4 pt-4"
+          aria-label={editId ? "Edit country form" : "Add country form"}
+        >
           <div>
-            <label className="block text-sm font-medium mb-1">
-              Country Name <span className="text-red-500">*</span>
+            <label
+              htmlFor="country-name"
+              className="block text-sm font-medium mb-1 text-gray-800"
+            >
+              Country Name <span className="text-red-700">*</span>
             </label>
 
             <input
+              id="country-name"
+              name="countryName"
               type="text"
               value={formData.name}
               onChange={(e) =>
@@ -604,14 +676,21 @@ const CountryPage = () => {
               required
               maxLength={100}
               placeholder="Enter country name"
-              className="w-full border p-2 rounded"
+              className="w-full border border-gray-300 p-2 rounded text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-800 focus:border-blue-800"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">Sort Order</label>
+            <label
+              htmlFor="country-sort-order"
+              className="block text-sm font-medium mb-1 text-gray-800"
+            >
+              Sort Order
+            </label>
 
             <input
+              id="country-sort-order"
+              name="sortOrder"
               type="number"
               min="0"
               value={formData.sort_order}
@@ -621,16 +700,21 @@ const CountryPage = () => {
                   sort_order: e.target.value,
                 }))
               }
-              className="w-full border p-2 rounded"
+              className="w-full border border-gray-300 p-2 rounded text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-800 focus:border-blue-800"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">
-              Status <span className="text-red-500">*</span>
+            <label
+              htmlFor="country-status"
+              className="block text-sm font-medium mb-1 text-gray-800"
+            >
+              Status <span className="text-red-700">*</span>
             </label>
 
             <select
+              id="country-status"
+              name="status"
               value={formData.status}
               onChange={(e) =>
                 setFormData((prev) => ({
@@ -638,19 +722,19 @@ const CountryPage = () => {
                   status: e.target.value,
                 }))
               }
-              className="w-full border p-2 rounded"
+              className="w-full border border-gray-300 p-2 rounded text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-800 focus:border-blue-800"
             >
               <option value="1">Active</option>
               <option value="0">Inactive</option>
             </select>
           </div>
 
-          <div className="flex justify-end space-x-2 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={handleCloseModal}
               disabled={formLoading}
-              className="px-4 py-2 border rounded text-sm disabled:opacity-50"
+              className="px-4 py-2 border border-gray-300 rounded text-sm text-gray-800 hover:bg-gray-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
             >
               Cancel
             </button>
@@ -658,9 +742,11 @@ const CountryPage = () => {
             <button
               type="submit"
               disabled={formLoading}
-              className="px-4 py-2 bg-[#1b2a5e] text-white rounded text-sm flex items-center gap-2 disabled:opacity-60"
+              className="px-4 py-2 bg-[#1b2a5e] text-white rounded text-sm flex items-center justify-center gap-2 disabled:opacity-60 hover:bg-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-800 focus-visible:ring-offset-2"
             >
-              {formLoading && <Loader2 size={15} className="animate-spin" />}
+              {formLoading && (
+                <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+              )}
               {formLoading ? "Saving..." : "Save"}
             </button>
           </div>

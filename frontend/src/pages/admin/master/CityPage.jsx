@@ -1,4 +1,3 @@
-
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { Plus, Edit, Trash2, Loader2 } from "lucide-react";
 import { Tooltip, Modal } from "antd";
@@ -35,6 +34,7 @@ const CityPage = () => {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [perPage, setPerPage] = useState(10);
+
   const [selectedIds, setSelectedIds] = useState([]);
   const [selectedFilter, setSelectedFilter] = useState("");
 
@@ -77,9 +77,7 @@ const CityPage = () => {
       const res = await masterService.getDistricts();
 
       if (res?.data) {
-        setDistrictOptions(
-          Array.isArray(res.data) ? res.data : [],
-        );
+        setDistrictOptions(Array.isArray(res.data) ? res.data : []);
       } else {
         setDistrictOptions([]);
       }
@@ -89,6 +87,7 @@ const CityPage = () => {
     }
   }, []);
 
+  // Initial data loading
   useEffect(() => {
     fetchData();
     fetchDistricts();
@@ -187,9 +186,7 @@ const CityPage = () => {
     } catch (error) {
       console.error("Save city error:", error);
 
-      notify.error(
-        error?.response?.data?.message || "Operation failed",
-      );
+      notify.error(error?.response?.data?.message || "Operation failed");
     } finally {
       setFormLoading(false);
     }
@@ -220,9 +217,9 @@ const CityPage = () => {
           await fetchData();
         } catch (error) {
           console.error("Delete city error:", error);
-          notify.error(
-            error?.response?.data?.message || "Delete failed",
-          );
+
+          notify.error(error?.response?.data?.message || "Delete failed");
+
           throw error;
         }
       },
@@ -260,9 +257,9 @@ const CityPage = () => {
           await fetchData();
         } catch (error) {
           console.error("Bulk delete error:", error);
-          notify.error(
-            error?.response?.data?.message || "Delete failed",
-          );
+
+          notify.error(error?.response?.data?.message || "Delete failed");
+
           throw error;
         }
       },
@@ -273,8 +270,7 @@ const CityPage = () => {
   const handleStatusToggle = async (id, currentStatus) => {
     if (statusLoadingId !== null) return;
 
-    const newStatus =
-      String(currentStatus) === "1" ? "0" : "1";
+    const newStatus = String(currentStatus) === "1" ? "0" : "1";
 
     try {
       setStatusLoadingId(id);
@@ -314,9 +310,7 @@ const CityPage = () => {
     if (selectedFilter) {
       const status = selectedFilter === "Active" ? "1" : "0";
 
-      result = result.filter(
-        (item) => String(item.status) === status,
-      );
+      result = result.filter((item) => String(item.status) === status);
     }
 
     return result.map((item, index) => ({
@@ -331,10 +325,7 @@ const CityPage = () => {
   }, [debouncedSearch, perPage, selectedFilter]);
 
   // Pagination
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredData.length / perPage),
-  );
+  const totalPages = Math.max(1, Math.ceil(filteredData.length / perPage));
 
   useEffect(() => {
     if (currentPage > totalPages) {
@@ -376,14 +367,10 @@ const CityPage = () => {
   const handleSelectAll = (checked) => {
     setSelectedIds((prev) => {
       if (checked) {
-        return [
-          ...new Set([...prev, ...currentPageIds]),
-        ];
+        return [...new Set([...prev, ...currentPageIds])];
       }
 
-      return prev.filter(
-        (id) => !currentPageIds.includes(id),
-      );
+      return prev.filter((id) => !currentPageIds.includes(id));
     });
   };
 
@@ -395,17 +382,14 @@ const CityPage = () => {
     );
   };
 
-  const gridTemplate =
-    "grid-cols-[50px_60px_1fr_1fr_110px_100px_100px_100px]";
+  const gridTemplate = "grid-cols-[50px_60px_1fr_1fr_110px_100px_100px_100px]";
 
   return (
     <div className="bg-white app_card rounded-lg border border-gray-200 shadow-sm overflow-hidden flex flex-col">
       {/* Header */}
       <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
         <div>
-          <h2 className="text-lg font-bold text-[#1b2a5e]">
-            City Management
-          </h2>
+          <h2 className="text-lg font-bold text-[#1b2a5e]">City Management</h2>
         </div>
       </div>
 
@@ -438,7 +422,7 @@ const CityPage = () => {
               disabled={selectedIds.length === 0 || loading}
               className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-white border border-gray-200 rounded px-4 py-2 shadow-sm text-sm font-semibold text-gray-600 hover:bg-red-50 hover:border-red-300 hover:text-red-700 whitespace-nowrap transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Trash2 size={16} />
+              <Trash2 size={16} aria-hidden="true" />
               Delete
               {selectedIds.length > 0 && ` (${selectedIds.length})`}
             </button>
@@ -448,7 +432,7 @@ const CityPage = () => {
               onClick={() => handleOpenModal()}
               className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-[#1b2a5e] text-white rounded px-4 py-2 shadow-sm text-sm font-semibold hover:bg-blue-800 whitespace-nowrap transition-all"
             >
-              <Plus size={16} />
+              <Plus size={16} aria-hidden="true" />
               Add New
             </button>
           </div>
@@ -457,11 +441,17 @@ const CityPage = () => {
         {/* Table */}
         <div className="overflow-hidden relative min-h-[300px]">
           {loading && (
-            <div className="absolute inset-0 flex items-center justify-center bg-white/60 z-10">
+            <div
+              className="absolute inset-0 flex items-center justify-center bg-white/60 z-10"
+              role="status"
+              aria-live="polite"
+            >
               <Loader2
                 className="animate-spin text-[#1b2a5e]"
                 size={32}
+                aria-hidden="true"
               />
+              <span className="sr-only">Loading cities...</span>
             </div>
           )}
 
@@ -473,100 +463,105 @@ const CityPage = () => {
               </div>
             )}
 
-            {paginatedData.map((item, index) => (
-              <div
-                key={item.id}
-                className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm space-y-3"
-              >
-                <div className="flex items-center gap-3 border-b border-gray-100 pb-2">
-                  <input
-                    type="checkbox"
-                    className="h-4 w-4 rounded accent-blue-900"
-                    checked={selectedIds.includes(item.id)}
-                    onChange={() => handleSelectOne(item.id)}
-                  />
+            {paginatedData.map((item, index) => {
+              const cityName = item.city_name || item.name || "City";
 
-                  <span className="text-xs text-gray-500 font-semibold">
-                    {startIndex + index + 1}.
-                  </span>
-
-                  <h4 className="font-bold text-gray-800 truncate flex-1">
-                    <TextHighlighter
-                      text={item.city_name || item.name || ""}
-                      search={debouncedSearch}
+              return (
+                <div
+                  key={item.id}
+                  className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm space-y-3"
+                >
+                  <div className="flex items-center gap-3 border-b border-gray-100 pb-2">
+                    <input
+                      type="checkbox"
+                      aria-label={`Select city ${cityName}, row ${startIndex + index + 1}`}
+                      className="h-4 w-4 rounded accent-blue-900"
+                      checked={selectedIds.includes(item.id)}
+                      onChange={() => handleSelectOne(item.id)}
                     />
-                  </h4>
-                </div>
 
-                <div className="flex justify-between text-xs gap-3">
-                  <span className="text-gray-500 font-medium">
-                    District Name:
-                  </span>
-                  <span className="text-gray-800 font-semibold text-right">
-                    {item.district_name || "-"}
-                  </span>
-                </div>
+                    <span className="text-xs text-gray-500 font-semibold">
+                      {startIndex + index + 1}.
+                    </span>
 
-                <div className="flex justify-between text-xs gap-3">
-                  <span className="text-gray-500 font-medium">
-                    Pincode:
-                  </span>
-                  <span className="text-gray-800 font-semibold">
-                    {item.pincode || "-"}
-                  </span>
-                </div>
+                    <h4 className="font-bold text-gray-800 truncate flex-1">
+                      <TextHighlighter
+                        text={cityName}
+                        search={debouncedSearch}
+                      />
+                    </h4>
+                  </div>
 
-                <div className="flex justify-between text-xs gap-3">
-                  <span className="text-gray-500 font-medium">
-                    Sort Order:
-                  </span>
-                  <span className="text-gray-800 font-semibold">
-                    {item.sort_order ?? 0}
-                  </span>
-                </div>
+                  <div className="flex justify-between text-xs gap-3">
+                    <span className="text-gray-500 font-medium">
+                      District Name:
+                    </span>
+                    <span className="text-gray-800 font-semibold text-right">
+                      {item.district_name || "-"}
+                    </span>
+                  </div>
 
-                <div className="flex justify-between items-center pt-2 border-t">
-                  <button
-                    type="button"
-                    disabled={statusLoadingId === item.id}
-                    onClick={() =>
-                      handleStatusToggle(item.id, item.status)
-                    }
-                    className={`px-3 py-1 rounded text-xs font-semibold disabled:opacity-50 ${
-                      String(item.status) === "1"
-                        ? "bg-green-100 text-green-800"
-                        : "bg-red-100 text-red-800"
-                    }`}
-                  >
-                    {statusLoadingId === item.id
-                      ? "Updating..."
-                      : String(item.status) === "1"
-                        ? "Active"
-                        : "Inactive"}
-                  </button>
+                  <div className="flex justify-between text-xs gap-3">
+                    <span className="text-gray-500 font-medium">Pincode:</span>
+                    <span className="text-gray-800 font-semibold">
+                      {item.pincode || "-"}
+                    </span>
+                  </div>
 
-                  <div className="flex gap-2">
+                  <div className="flex justify-between text-xs gap-3">
+                    <span className="text-gray-500 font-medium">
+                      Sort Order:
+                    </span>
+                    <span className="text-gray-800 font-semibold">
+                      {item.sort_order ?? 0}
+                    </span>
+                  </div>
+
+                  <div className="flex justify-between items-center pt-2 border-t">
                     <button
                       type="button"
-                      onClick={() => handleOpenModal(item)}
-                      className="p-1.5 text-blue-600 hover:bg-blue-50 rounded"
-                      aria-label="Edit city"
+                      disabled={statusLoadingId === item.id}
+                      onClick={() => handleStatusToggle(item.id, item.status)}
+                      aria-label={`Change status for city ${cityName}`}
+                      aria-pressed={String(item.status) === "1"}
+                      className={`px-3 py-1 rounded text-xs font-semibold disabled:opacity-50 ${
+                        String(item.status) === "1"
+                          ? "bg-green-100 text-green-800"
+                          : "bg-red-100 text-red-800"
+                      }`}
                     >
-                      <Edit size={14} />
+                      {statusLoadingId === item.id
+                        ? "Updating..."
+                        : String(item.status) === "1"
+                          ? "Active"
+                          : "Inactive"}
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteClick(item.id)}
-                      className="p-1.5 text-red-600 hover:bg-red-50 rounded"
-                      aria-label="Delete city"
-                    >
-                      <Trash2 size={14} />
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenModal(item)}
+                        className="p-1.5 text-blue-600 hover:bg-blue-50 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600"
+                        aria-label={`Edit city ${cityName}`}
+                        title={`Edit city ${cityName}`}
+                      >
+                        <Edit size={14} aria-hidden="true" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteClick(item.id)}
+                        className="p-1.5 text-red-600 hover:bg-red-50 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-600"
+                        aria-label={`Delete city ${cityName}`}
+                        title={`Delete city ${cityName}`}
+                      >
+                        <Trash2 size={14} aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Desktop View */}
@@ -578,10 +573,10 @@ const CityPage = () => {
                     <div className="text-center">
                       <input
                         type="checkbox"
+                        aria-label="Select all cities on this page"
+                        title="Select all cities on this page"
                         className="h-4 w-4 rounded accent-blue-900"
-                        onChange={(e) =>
-                          handleSelectAll(e.target.checked)
-                        }
+                        onChange={(e) => handleSelectAll(e.target.checked)}
                         checked={isAllSelected}
                       />
                     </div>
@@ -598,100 +593,107 @@ const CityPage = () => {
 
                 rows:
                   paginatedData.length > 0
-                    ? paginatedData.map((item, index) => (
-                        <ListRow
-                          key={item.id}
-                          columns={gridTemplate}
-                          className={`bg-white hover:bg-gray-50 transition-colors border-b border-gray-100 last:border-none py-2 items-center ${
-                            selectedIds.includes(item.id)
-                              ? "bg-blue-50/50"
-                              : ""
-                          }`}
-                        >
-                          <span className="flex justify-center">
-                            <input
-                              type="checkbox"
-                              className="h-4 w-4 rounded accent-blue-900"
-                              checked={selectedIds.includes(item.id)}
-                              onChange={() => handleSelectOne(item.id)}
-                            />
-                          </span>
+                    ? paginatedData.map((item, index) => {
+                        const cityName = item.city_name || item.name || "City";
 
-                          <span className="text-left font-medium text-gray-700 text-[13px]">
-                            {startIndex + index + 1}
-                          </span>
+                        return (
+                          <ListRow
+                            key={item.id}
+                            columns={gridTemplate}
+                            className={`bg-white hover:bg-gray-50 transition-colors border-b border-gray-100 last:border-none py-2 items-center ${
+                              selectedIds.includes(item.id)
+                                ? "bg-blue-50/50"
+                                : ""
+                            }`}
+                          >
+                            <span className="flex justify-center">
+                              <input
+                                type="checkbox"
+                                aria-label={`Select city ${cityName}, row ${startIndex + index + 1}`}
+                                className="h-4 w-4 rounded accent-blue-900"
+                                checked={selectedIds.includes(item.id)}
+                                onChange={() => handleSelectOne(item.id)}
+                              />
+                            </span>
 
-                          <span className="text-left pl-2 truncate text-gray-700 text-[13px]">
-                            <TextHighlighter
-                              text={item.district_name || ""}
-                              search={debouncedSearch}
-                            />
-                          </span>
+                            <span className="text-left font-medium text-gray-700 text-[13px]">
+                              {startIndex + index + 1}
+                            </span>
 
-                          <span className="text-left pl-2 truncate text-gray-700 text-[13px]">
-                            <TextHighlighter
-                              text={item.city_name || item.name || ""}
-                              search={debouncedSearch}
-                            />
-                          </span>
+                            <span className="text-left pl-2 truncate text-gray-700 text-[13px]">
+                              <TextHighlighter
+                                text={item.district_name || ""}
+                                search={debouncedSearch}
+                              />
+                            </span>
 
-                          <span className="text-left pl-2 truncate text-gray-700 text-[13px]">
-                            <TextHighlighter
-                              text={item.pincode || "-"}
-                              search={debouncedSearch}
-                            />
-                          </span>
+                            <span className="text-left pl-2 truncate text-gray-700 text-[13px]">
+                              <TextHighlighter
+                                text={cityName}
+                                search={debouncedSearch}
+                              />
+                            </span>
 
-                          <span className="text-left pl-2 text-gray-700 text-[13px]">
-                            {item.sort_order ?? 0}
-                          </span>
+                            <span className="text-left pl-2 truncate text-gray-700 text-[13px]">
+                              <TextHighlighter
+                                text={item.pincode || "-"}
+                                search={debouncedSearch}
+                              />
+                            </span>
 
-                          <span className="flex justify-center">
-                            <button
-                              type="button"
-                              disabled={statusLoadingId === item.id}
-                              onClick={() =>
-                                handleStatusToggle(item.id, item.status)
-                              }
-                              className={`px-2 py-0.5 rounded text-[11px] font-semibold disabled:opacity-50 ${
-                                String(item.status) === "1"
-                                  ? "bg-green-100 text-green-800"
-                                  : "bg-red-100 text-red-800"
-                              }`}
-                            >
-                              {statusLoadingId === item.id
-                                ? "Updating..."
-                                : String(item.status) === "1"
-                                  ? "Active"
-                                  : "Inactive"}
-                            </button>
-                          </span>
+                            <span className="text-left pl-2 text-gray-700 text-[13px]">
+                              {item.sort_order ?? 0}
+                            </span>
 
-                          <span className="flex justify-center gap-3">
-                            <Tooltip title="Edit">
+                            <span className="flex justify-center">
                               <button
                                 type="button"
-                                onClick={() => handleOpenModal(item)}
-                                className="text-blue-600 hover:text-blue-800"
-                                aria-label="Edit city"
+                                disabled={statusLoadingId === item.id}
+                                onClick={() =>
+                                  handleStatusToggle(item.id, item.status)
+                                }
+                                aria-label={`Change status for city ${cityName}`}
+                                aria-pressed={String(item.status) === "1"}
+                                className={`px-2 py-0.5 rounded text-[11px] font-semibold disabled:opacity-50 ${
+                                  String(item.status) === "1"
+                                    ? "bg-green-100 text-green-800"
+                                    : "bg-red-100 text-red-800"
+                                }`}
                               >
-                                <Edit size={16} />
+                                {statusLoadingId === item.id
+                                  ? "Updating..."
+                                  : String(item.status) === "1"
+                                    ? "Active"
+                                    : "Inactive"}
                               </button>
-                            </Tooltip>
+                            </span>
 
-                            <Tooltip title="Delete">
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteClick(item.id)}
-                                className="text-red-600 hover:text-red-800"
-                                aria-label="Delete city"
-                              >
-                                <Trash2 size={16} />
-                              </button>
-                            </Tooltip>
-                          </span>
-                        </ListRow>
-                      ))
+                            <span className="flex justify-center gap-3">
+                              <Tooltip title="Edit">
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenModal(item)}
+                                  aria-label={`Edit city ${cityName}`}
+                                  className="text-blue-600 hover:text-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 rounded"
+                                >
+                                  <Edit size={16} aria-hidden="true" />
+                                </button>
+                              </Tooltip>
+
+                              <Tooltip title="Delete">
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteClick(item.id)}
+                                  aria-label={`Delete city ${cityName}`}
+                                  className="text-red-600 hover:text-red-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-600 rounded"
+                                >
+                                  <Trash2 size={16} aria-hidden="true" />
+                                </button>
+                              </Tooltip>
+                            </span>
+                          </ListRow>
+                        );
+                      })
                     : !loading && (
                         <div className="py-10 text-center text-gray-400 italic w-full">
                           No records found
@@ -725,11 +727,15 @@ const CityPage = () => {
         <form onSubmit={handleSubmit} className="space-y-4 pt-4">
           {/* District */}
           <div>
-            <label className="block text-sm font-medium mb-1">
+            <label
+              htmlFor="city-district"
+              className="block text-sm font-medium mb-1"
+            >
               District <span className="text-red-500">*</span>
             </label>
 
             <select
+              id="city-district"
               name="district_id"
               value={formData.district_id}
               onChange={handleFormChange}
@@ -749,11 +755,15 @@ const CityPage = () => {
 
           {/* City Name */}
           <div>
-            <label className="block text-sm font-medium mb-1">
+            <label
+              htmlFor="city-name"
+              className="block text-sm font-medium mb-1"
+            >
               City Name <span className="text-red-500">*</span>
             </label>
 
             <input
+              id="city-name"
               type="text"
               name="city_name"
               value={formData.city_name}
@@ -767,11 +777,15 @@ const CityPage = () => {
 
           {/* Pincode */}
           <div>
-            <label className="block text-sm font-medium mb-1">
+            <label
+              htmlFor="city-pincode"
+              className="block text-sm font-medium mb-1"
+            >
               Pincode
             </label>
 
             <input
+              id="city-pincode"
               type="text"
               name="pincode"
               value={formData.pincode}
@@ -786,11 +800,15 @@ const CityPage = () => {
 
           {/* Sort Order */}
           <div>
-            <label className="block text-sm font-medium mb-1">
+            <label
+              htmlFor="city-sort-order"
+              className="block text-sm font-medium mb-1"
+            >
               Sort Order
             </label>
 
             <input
+              id="city-sort-order"
               type="number"
               name="sort_order"
               value={formData.sort_order}
@@ -803,11 +821,15 @@ const CityPage = () => {
 
           {/* Status */}
           <div>
-            <label className="block text-sm font-medium mb-1">
+            <label
+              htmlFor="city-status"
+              className="block text-sm font-medium mb-1"
+            >
               Status <span className="text-red-500">*</span>
             </label>
 
             <select
+              id="city-status"
               name="status"
               value={formData.status}
               onChange={handleFormChange}
@@ -836,13 +858,14 @@ const CityPage = () => {
               className="px-4 py-2 bg-[#1b2a5e] text-white rounded text-sm hover:bg-blue-800 disabled:opacity-60 flex items-center gap-2"
             >
               {formLoading && (
-                <Loader2 size={15} className="animate-spin" />
+                <Loader2
+                  size={15}
+                  className="animate-spin"
+                  aria-hidden="true"
+                />
               )}
-              {formLoading
-                ? "Saving..."
-                : editId
-                  ? "Update"
-                  : "Save"}
+
+              {formLoading ? "Saving..." : editId ? "Update" : "Save"}
             </button>
           </div>
         </form>
