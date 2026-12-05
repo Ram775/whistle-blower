@@ -106,3 +106,5 @@ export const remove_single_image = async (req, res) => {
         return res.status(500).json({ status: false, message: 'Something went wrong' });
     }
 };
+
+

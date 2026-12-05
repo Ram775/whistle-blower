@@ -11,7 +11,8 @@ import Country from './Country.js';
 import State from './State.js';
 import District from './District.js';
 import City from './City.js';
-import Slider from './Slider.js'; // ✅ Naya Model import kiya
+import Slider from './Slider.js'; 
+import PersonalAccessToken from "./PersonalAccessToken.js";
 
 // --- Relationships ---
 
@@ -63,5 +64,6 @@ export {
     State,
     District,
     City,
-    Slider, // ✅ Naya Model export kiya
+    Slider, 
+    PersonalAccessToken,
 };

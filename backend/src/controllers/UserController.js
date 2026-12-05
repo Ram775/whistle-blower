@@ -1,4 +1,4 @@
-import { User, PasswordReset } from "../models/index.js";
+import { User, PasswordReset, PersonalAccessToken } from "../models/index.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
@@ -14,14 +14,12 @@ import { getSecurityContext } from "../utils/security.js";
 import { sendSecurityAlertEmail } from "../utils/mailer.js";
 import {
   setAuthCookie,
-  setRefreshCookie,
   clearAuthCookies,
+  setOtpCookie,
+  clearOtpCookie,
 } from "../middlewares/cookieHelper.js";
-import { setOtpCookie, clearOtpCookie } from "../middlewares/cookieHelper.js";
 
-// ==============================
 // Helper: Password Compare (Laravel compatible)
-// ==============================
 const comparePassword = async (plainPassword, hashedPassword) => {
   if (!hashedPassword) return false;
   // Laravel uses $2y$ but bcryptjs uses $2a$. Convert both to $2a$.
@@ -29,17 +27,33 @@ const comparePassword = async (plainPassword, hashedPassword) => {
   return await bcrypt.compare(plainPassword, normalizedHash);
 };
 
-// ==============================
 // Helper: Hash Password
-// ==============================
+
 const hashPassword = async (plainPassword) => {
   const salt = await bcrypt.genSalt(10);
   return await bcrypt.hash(plainPassword, salt);
 };
 
-// ==============================
+// ==========================================
+// ACCESS TOKEN SESSION HELPERS
+// ==========================================
+
+const hashAccessToken = (token) => {
+  return crypto.createHash("sha256").update(token).digest("hex");
+};
+
+// Revoke all sessions of a user
+const revokeUserSessions = async (userId, transaction = null) => {
+  return PersonalAccessToken.destroy({
+    where: {
+      tokenable_type: "User",
+      tokenable_id: String(userId),
+    },
+    ...(transaction && { transaction }),
+  });
+};
+
 // 1. Admin Login
-// ==============================
 
 export const loginSubmit = async (req, res) => {
   try {
@@ -47,7 +61,11 @@ export const loginSubmit = async (req, res) => {
     const security = getSecurityContext(req);
 
     const user = await User.findOne({
-      where: { email_id: email, role_id: [1, 2], status: "1" },
+      where: {
+        email_id: email,
+        role_id: [1, 2],
+        status: "1",
+      },
     });
 
     if (!user) {
@@ -89,44 +107,46 @@ export const loginSubmit = async (req, res) => {
       timestamp: security.timestamp,
     });
 
-    // ==============================
-    // ✅ ACCESS TOKEN (15 min)
-    // ==============================
+    // Unique session ID for each device
+    const sessionId = crypto.randomUUID();
+
+    // Generate access token only
     const token = jwt.sign(
       {
-        id: user.id,
+        id: String(user.id),
         role_id: user.role_id,
         type: "admin",
-        // first_name: user.first_name,
-        // last_name: user.last_name,
-        // email_id: user.email_id,
+        sid: sessionId,
       },
       process.env.JWT_SECRET,
-      { expiresIn: process.env.JWT_EXPIRES_IN || "15m" },
-    );
-
-    // ==============================
-    // ✅ REFRESH TOKEN (7 days)
-    // ==============================
-    const refreshToken = jwt.sign(
       {
-        id: user.id,
-        role_id: user.role_id,
-        type: "admin",
+        expiresIn: process.env.JWT_EXPIRES_IN || "15m",
+        algorithm: "HS256",
       },
-      process.env.JWT_REFRESH_SECRET,
-      { expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || "7d" },
     );
 
     const decoded = jwt.decode(token);
-    const decodedRefresh = jwt.decode(refreshToken);
-    const expiresInSeconds = decoded.exp - Math.floor(Date.now() / 1000);
-    const refreshExpiresInSeconds =
-      decodedRefresh.exp - Math.floor(Date.now() / 1000);
 
-    // ✅ Dono cookies set karo
+    if (!decoded?.exp) {
+      throw new Error("Access token expiry could not be determined");
+    }
+
+    const expiresInSeconds = decoded.exp - Math.floor(Date.now() / 1000);
+
+    const expiresAt = new Date(decoded.exp * 1000);
+
+    // Store SHA-256 hash, never store raw JWT
+    await PersonalAccessToken.create({
+      tokenable_type: "User",
+      tokenable_id: String(user.id),
+      name: sessionId,
+      token: hashAccessToken(token),
+      abilities: JSON.stringify(["*"]),
+      last_used_at: new Date(),
+      expires_at: expiresAt,
+    });
+
     setAuthCookie(res, token, expiresInSeconds);
-    setRefreshCookie(res, refreshToken, refreshExpiresInSeconds);
 
     return res.status(200).json({
       status: true,
@@ -136,17 +156,15 @@ export const loginSubmit = async (req, res) => {
       user: {
         id: user.id,
         role_id: user.role_id,
-        // first_name: user.first_name,
-        // last_name: user.last_name,
-        // email_id: user.email_id,
-        // mobile_no: user.mobile_no,
       },
     });
   } catch (error) {
     console.error("Login Error:", error);
-    return res
-      .status(500)
-      .json({ status: false, message: "Internal Server Error" });
+
+    return res.status(500).json({
+      status: false,
+      message: "Internal Server Error",
+    });
   }
 };
 
@@ -155,6 +173,14 @@ export const loginSubmit = async (req, res) => {
 // ==============================
 export const logout = async (req, res) => {
   try {
+    await PersonalAccessToken.destroy({
+      where: {
+        tokenable_type: "User",
+        tokenable_id: String(req.user.id),
+        name: req.sessionId,
+      },
+    });
+
     clearAuthCookies(res);
 
     return res.status(200).json({
@@ -329,23 +355,31 @@ export const postPassword = async (req, res) => {
     const security = getSecurityContext(req);
 
     if (new_password !== confirm_new_password) {
-      return res
-        .status(400)
-        .json({ status: false, message: "Passwords do not match" });
+      return res.status(400).json({
+        status: false,
+        message: "Passwords do not match",
+      });
     }
 
     const user = await User.findOne({ where: { remember_token } });
 
     if (!user) {
-      return res
-        .status(404)
-        .json({ status: false, message: "Invalid Reset Token" });
+      return res.status(404).json({
+        status: false,
+        message: "Invalid Reset Token",
+      });
     }
 
     const hashed = await hashPassword(new_password);
-    await user.update({ password: hashed, remember_token: "" });
 
-    // ✅ Password Reset Complete Alert
+    await user.update({
+      password: hashed,
+      remember_token: "",
+    });
+
+    // Revoke all device sessions
+    await revokeUserSessions(user.id);
+
     await sendSecurityAlertEmail(user.email_id, {
       type: "PASSWORD_CHANGED",
       name: user.first_name,
@@ -356,13 +390,17 @@ export const postPassword = async (req, res) => {
         "Your password has been reset successfully via the reset link. You can now login with your new password.",
     });
 
-    return res
-      .status(200)
-      .json({ status: true, message: "Password reset successfully!" });
+    return res.status(200).json({
+      status: true,
+      message: "Password reset successfully!",
+    });
   } catch (error) {
-    return res
-      .status(500)
-      .json({ status: false, message: "Internal Server Error" });
+    console.error("postPassword error:", error);
+
+    return res.status(500).json({
+      status: false,
+      message: "Internal Server Error",
+    });
   }
 };
 
@@ -431,12 +469,21 @@ export const updateProfile = async (req, res) => {
 export const updatePassword = async (req, res) => {
   try {
     const { old_password, new_password } = req.body;
+
     const user = await User.findByPk(req.user.id);
+
+    if (!user) {
+      return res.status(404).json({
+        status: false,
+        message: "User not found",
+      });
+    }
+
     const security = getSecurityContext(req);
 
     const isMatch = await comparePassword(old_password, user.password);
+
     if (!isMatch) {
-      // ❌ Old password galat
       await sendSecurityAlertEmail(user.email_id, {
         type: "LOGIN_FAILED",
         name: user.first_name,
@@ -454,9 +501,15 @@ export const updatePassword = async (req, res) => {
     }
 
     const hashed = await hashPassword(new_password);
+
     await user.update({ password: hashed });
 
-    // ✅ Password Changed Alert
+    // Revoke all device sessions
+    await revokeUserSessions(user.id);
+
+    // Current device cookie bhi clear karo
+    clearAuthCookies(res);
+
     await sendSecurityAlertEmail(user.email_id, {
       type: "PASSWORD_CHANGED",
       name: user.first_name,
@@ -465,13 +518,17 @@ export const updatePassword = async (req, res) => {
       timestamp: security.timestamp,
     });
 
-    return res
-      .status(200)
-      .json({ status: true, message: "Your Password Updated Successfully" });
+    return res.status(200).json({
+      status: true,
+      message: "Your Password Updated Successfully",
+    });
   } catch (error) {
-    return res
-      .status(500)
-      .json({ status: false, message: "Internal Server Error" });
+    console.error("updatePassword error:", error);
+
+    return res.status(500).json({
+      status: false,
+      message: "Internal Server Error",
+    });
   }
 };
 
@@ -585,6 +642,7 @@ export const editUser = async (req, res) => {
 export const updateUser = async (req, res) => {
   try {
     const id = req.params.id;
+
     const {
       first_name,
       middle_name,
@@ -595,16 +653,32 @@ export const updateUser = async (req, res) => {
       status,
     } = req.body;
 
-    // Duplicate email check (excluding self)
-    const existing = await User.findOne({
-      where: { email_id, id: { [Op.ne]: id } },
-    });
-    if (existing) {
-      return res
-        .status(400)
-        .json({ status: false, message: "Email already exists" });
+    // 1. Check user exists
+    const user = await User.findByPk(id);
+
+    if (!user) {
+      return res.status(404).json({
+        status: false,
+        message: "User not found",
+      });
     }
 
+    // 2. Check duplicate email (excluding current user)
+    const existing = await User.findOne({
+      where: {
+        email_id,
+        id: { [Op.ne]: id },
+      },
+    });
+
+    if (existing) {
+      return res.status(400).json({
+        status: false,
+        message: "Email already exists",
+      });
+    }
+
+    // 3. Prepare update data
     const data = {
       first_name,
       middle_name: middle_name || null,
@@ -614,19 +688,35 @@ export const updateUser = async (req, res) => {
       status,
     };
 
-    if (password && password.trim() !== "") {
+    // 4. Check password change
+    const passwordChanged = Boolean(password && password.trim() !== "");
+
+    if (passwordChanged) {
       data.password = await hashPassword(password);
     }
 
-    await User.update(data, { where: { id } });
+    // 5. Update user
+    await user.update(data);
 
-    return res
-      .status(200)
-      .json({ status: true, message: "Data Successfully Updated" });
+    // 6. Check account deactivation
+    const accountDeactivated = status !== undefined && String(status) !== "1";
+
+    // 7. Revoke all sessions if password changed or account deactivated
+    if (passwordChanged || accountDeactivated) {
+      await revokeUserSessions(user.id);
+    }
+
+    return res.status(200).json({
+      status: true,
+      message: "Data Successfully Updated",
+    });
   } catch (error) {
-    return res
-      .status(500)
-      .json({ status: false, message: "Something went wrong" });
+    console.error("updateUser error:", error);
+
+    return res.status(500).json({
+      status: false,
+      message: "Something went wrong",
+    });
   }
 };
 
@@ -637,16 +727,32 @@ export const changeStatus = async (req, res) => {
   try {
     const { status_id, status } = req.body;
 
-    await User.update({ status }, { where: { id: status_id } });
+    const user = await User.findByPk(status_id);
+
+    if (!user) {
+      return res.status(404).json({
+        status: false,
+        message: "User not found",
+      });
+    }
+
+    await user.update({ status });
+
+    if (String(status) !== "1") {
+      await revokeUserSessions(user.id);
+    }
 
     return res.status(200).json({
       status: true,
       message: "Status successfully updated",
     });
   } catch (error) {
-    return res
-      .status(500)
-      .json({ status: false, message: "Something went wrong" });
+    console.error("changeStatus error:", error);
+
+    return res.status(500).json({
+      status: false,
+      message: "Something went wrong",
+    });
   }
 };
 

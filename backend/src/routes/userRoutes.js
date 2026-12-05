@@ -42,7 +42,7 @@ router.use(checkBlockedIP);
 
 // ================= PUBLIC ROUTES =================
 router.post("/login", loginValidator, loginLimiter, loginSubmit);
-router.post("/logout", logout);
+
 router.post("/check_duplication", checkDuplication);
 router.post("/check_email_duplication", checkEmailDuplication);
 router.post("/forgot-password", forgotPassword);
@@ -53,6 +53,7 @@ router.post("/reset-password/:remember_token", postPassword);
 // ================= AUTHENTICATED ROUTES =================
 router.use(auth);
 
+router.post("/logout", logout);
 // Dashboard
 router.get("/dashboard", allowRoles(1, 2), userReadLimiter, dashboard);
 

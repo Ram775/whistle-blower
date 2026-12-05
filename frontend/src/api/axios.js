@@ -5,6 +5,7 @@ const api = axios.create({
   withCredentials: true,
 });
 
+
 const isPublicRequest = (url = "") => {
   const publicEndpoints = [
     "/login",
@@ -14,6 +15,7 @@ const isPublicRequest = (url = "") => {
     "/reset-password",
     "/send-otp",
     "/verify-otp",
+    "/profile",
     "-public",
     "/master/states/list",
     "/master/districts/get_list",
@@ -23,6 +25,7 @@ const isPublicRequest = (url = "") => {
 
   return publicEndpoints.some((endpoint) => url.includes(endpoint));
 };
+
 
 // Response Interceptor
 api.interceptors.response.use(

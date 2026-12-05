@@ -1,5 +1,5 @@
 import express from 'express';
-import { apiLimiter } from '../middlewares/rateLimiter.js'; // ✅ Global limiter import
+import { apiLimiter } from '../middlewares/rateLimiter.js'; //  Global limiter import
 import frontendRoutes from './frontendRoutes.js';
 import complaintRoutes from './complaintRoutes.js';
 import userRoutes from './userRoutes.js';

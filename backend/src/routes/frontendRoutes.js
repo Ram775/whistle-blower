@@ -32,6 +32,6 @@ router.post(
 );
 router.get("/registration-data", getRegistrationData);
 router.get("/profile", auth, allowRoles(3), getCustomerProfile);
-router.post("/logout", logout);
+router.post("/logout", auth, allowRoles(3), logout);
 
 export default router;
